@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import React, { useState } from 'react';
 import { ui, toast } from 'toastory';
 import { CodeSnippet } from './CodeSnippet';
@@ -709,7 +710,7 @@ export function FeatureDemos() {
           </dl>
           <p className="text-sm text-[var(--site-muted)]">
             CI bundles, minifies and compresses the package to check these budgets. See the
-            {' '}<a className="text-[var(--site-link)] underline" href="/docs/meta/benchmarks">benchmark methodology</a>.
+            {' '}<Link className="text-[var(--site-link)] underline" href="/docs/meta/benchmarks">benchmark methodology</Link>.
           </p>
         </div>
       </section>

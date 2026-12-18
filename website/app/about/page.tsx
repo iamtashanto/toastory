@@ -75,9 +75,9 @@ export default function AboutPage() {
               <div className="w-8 h-8 rounded-lg bg-amber-500/10 text-[var(--site-warning-text)] flex items-center justify-center font-bold text-sm">
                 04
               </div>
-              <h3 className="font-bold text-[var(--site-fg)]">WCAG 2.2 AA Accessibility</h3>
+              <h3 className="font-bold text-[var(--site-fg)]">Keyboard and screen reader support</h3>
               <p className="text-xs text-[var(--site-muted)]">
-                100% accessible: ARIA live regions, focus trap &amp; restore, ESC handling, contrast-checked tokens, and prefers-reduced-motion safety.
+                Includes ARIA live regions, dialog focus management, Escape dismissal, contrast-checked theme tokens, and reduced-motion support.
               </p>
             </div>
           </div>

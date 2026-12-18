@@ -91,7 +91,6 @@ All toastory components are styled using CSS Custom Properties prefixed with \`-
     lastUpdated: 'October 2026',
     headings: [
       { id: 'define-theme-api', title: 'defineTheme() Syntax' },
-      { id: 'contrast-checking', title: 'Automated WCAG AA Contrast Checks' },
     ],
     content: `
 # Creating Custom Themes with defineTheme()
@@ -252,12 +251,11 @@ toast('Raw notification', {
       { id: 'live-regions', title: 'Polite & Assertive Live Regions' },
       { id: 'keyboard-hotkey', title: 'Keyboard Hotkey Navigation (Alt+T)' },
       { id: 'focus-trapping', title: 'Modal Focus Trap & Return' },
-      { id: 'contrast-checking', title: 'Zero axe-core Violations' },
     ],
     content: `
 # WCAG 2.2 AA Accessibility Principles
 
-Accessibility is a headline feature of toastory. Every component has been evaluated with \`axe-core\` across 96 permutations with **0 automated accessibility violations**.
+Toastory includes live regions for notifications, keyboard navigation and focus management for dialogs. Test the resulting content and interactions in your application.
 
 ### Polite & Assertive Live Regions
 - Informational and success toasts use \`aria-live="polite"\` and \`role="status"\`.

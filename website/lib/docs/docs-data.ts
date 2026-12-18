@@ -95,7 +95,7 @@ export const DOC_NAVIGATION: DocSection[] = [
     items: [
       { slug: 'meta/faq', title: 'Frequently Asked Questions', summary: 'Answers to common architecture and usage questions' },
       { slug: 'meta/troubleshooting', title: 'Troubleshooting & Solutions', summary: 'Hydration errors, z-index stacking, CSP rules' },
-      { slug: 'meta/benchmarks', title: 'Verifiable Benchmarks', summary: 'Size measurements, render latency, memory profiling' },
+      { slug: 'meta/benchmarks', title: 'Bundle Size and Benchmarks', summary: 'Bundle budgets, gzip measurements and reproducible checks' },
     ],
   },
 ];

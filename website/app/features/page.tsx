@@ -553,14 +553,14 @@ export default function FeaturesPage() {
     {
       id: 'zero-deps',
       group: 'Theming & Engine',
-      title: 'Zero Dependencies & WCAG 2.2 AA Compliance',
-      description: 'Strict 0 runtime dependencies in published bundle. < 6 KB gzip core + toast. 100% passed contrast checks & focus traps.',
+      title: 'Keyboard and screen reader support',
+      description: 'Try a notification with an ARIA live region. Dialogs also manage and restore keyboard focus.',
       docUrl: '/docs/accessibility/principles',
       snippet: `// Zero runtime dependencies. Runs in plain Node, SSR, and browsers.\nimport { ui } from 'toastory';`,
       actionLabel: 'Run A11y Notification',
       onTrigger: () => {
-        toast.success('Accessibility Verified', {
-          description: 'WCAG 2.2 AA compliant contrast and ARIA live regions.',
+        toast.success('Screen reader announcement', {
+          description: 'Success notifications use a polite live region.',
         });
       },
     },

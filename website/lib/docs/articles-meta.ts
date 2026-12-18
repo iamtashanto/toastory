@@ -88,35 +88,30 @@ import 'toastory/themes/ios-glass.css';
   // 3. BENCHMARKS
   'meta/benchmarks': {
     slug: 'meta/benchmarks',
-    title: 'Verifiable Performance Benchmarks',
-    description: 'Rigorous benchmarks measuring bundle sizes, cold render latency, memory footprint, and paint times.',
+    title: 'JavaScript Bundle Size and Benchmarks',
+    description: 'Reproduce Toastory’s JavaScript bundle size checks and see which assets contribute to each budget.',
     category: 'Meta & Reference',
-    lastUpdated: 'November 2026',
+    lastUpdated: 'December 2026',
     headings: [
-      { id: 'bundle-comparison', title: 'Gzip Bundle Size Comparison' },
-      { id: 'render-latency', title: 'Mount & Render Latency' },
-      { id: 'memory-profiling', title: 'Memory Footprint Under Heavy Load' },
+      { id: 'gzip-bundle-size-budgets', title: 'Gzip Bundle Size Budgets' },
+      { id: 'reproduce-the-checks', title: 'Reproduce the Checks' },
     ],
     content: `
-# Verifiable Performance Benchmarks
+# JavaScript Bundle Size and Benchmarks
 
-### Gzip Bundle Size Comparison
+### Gzip Bundle Size Budgets
 
-| Library | Toast Gzip Size | Dialog Gzip Size | Total Combined Size |
-| :--- | :--- | :--- | :--- |
-| **toastory (v0.3.5)** | **6.00 KB** | **Included** | **21.78 KB (Full Kit)** |
-| Sonner + SweetAlert2 | 5.2 KB | 42.1 KB | 47.3 KB |
-| React-Toastify + Swal2 | 31.4 KB | 42.1 KB | 73.5 KB |
-| react-hot-toast + Swal2 | 5.1 KB | 42.1 KB | 47.2 KB |
+| Bundle | What the check measures | Budget |
+| :--- | :--- | :--- |
+| Core toast with one theme | Minified core entry and the Basic toast stylesheet, compressed together | Under 6 KB |
+| Full web entry | Minified JavaScript including the toast and dialog APIs | Under 22 KB |
+| Individual theme stylesheets | Toast and dialog CSS modules, measured separately | Under 4 KB per file |
 
----
+### Reproduce the Checks
 
-### Mount & Render Latency
+Run \`npm ci\`, \`npm run build\` and \`npm run size\` from a checkout of the Toastory repository.
 
-Measured across 1,000 rapid notifications on an Apple M2 machine with Chromium 120:
-- Average toast creation time: **0.18ms**
-- Garbage collection overhead: **Zero retained listeners after dismissal**
-- Layout shifts (CLS): **0.00**
+The size script bundles the target entries with esbuild, compresses the output with Node's gzip implementation, and checks that a toast-only import leaves dialog and sheet code out of the bundle. The results measure package artifacts. Measure your own application build for its final download size and runtime behavior.
 `,
   },
 };

@@ -23,7 +23,7 @@ export const GETTING_STARTED_ARTICLES: Record<string, DocArticle> = {
 
 1. **Zero Runtime Dependencies**: The published package has zero dependencies. Optional peer dependencies (React, Vue, Svelte, Angular, React Native) are resolved only if used.
 2. **Apple Frosted Glass System**: 21 handcrafted visual presets powered by CSS Custom Properties prefixed with \`--gk-\`.
-3. **WCAG 2.2 AA Accessibility**: Tested across 96 permutations with 0 axe-core automated violations. Supports keyboard hotkeys (\`Alt+T\`), live regions, and focus trapping.
+3. **Accessibility**: Supports keyboard hotkeys (\`Alt+T\`), live regions, and focus trapping.
 4. **Micro Footprint**: Core toast and 1 theme under 6 KB gzip; complete toolkit under 22 KB gzip.
 `,
   },
