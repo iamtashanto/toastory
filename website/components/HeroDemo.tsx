@@ -36,7 +36,7 @@ const FRAMEWORK_INSTALL: Record<FrameworkTab, string> = {
   Vue: 'npm i toastory',
   Angular: 'npm i toastory',
   Vanilla: 'npm i toastory',
-  Native: 'npm i toastory react-native-reanimated',
+  Native: 'npm i toastory',
 };
 
 const THEMES = [

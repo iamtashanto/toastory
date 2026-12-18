@@ -1,4 +1,4 @@
-import { version } from 'toastory/package.json';
+import manifest from 'toastory/package.json';
 
-export const toastoryVersion = version;
+export const toastoryVersion = manifest.version;
 export const siteUrl = 'https://toastory.tashanto.com';

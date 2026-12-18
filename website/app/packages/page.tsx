@@ -49,7 +49,7 @@ const packages = [
 
 export default function PackagesPage() {
   return (
-    <main className="mx-auto max-w-5xl px-4 py-12 sm:px-6 sm:py-20">
+    <main className="mx-auto w-full min-w-0 max-w-5xl px-4 py-12 sm:px-6 sm:py-20">
       <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">Packages and integrations</h1>
       <p className="mt-4 max-w-2xl text-[var(--site-muted)]">Choose the installation for your application. Each package includes a quick start and describes which feedback patterns it supports.</p>
       <MorphDemo />

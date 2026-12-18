@@ -156,7 +156,7 @@ window.api.onDownloadComplete((file) => {
   {
     id: 'react-native',
     name: 'React Native',
-    install: 'npm install toastory react-native-reanimated expo-blur expo-haptics',
+    install: 'npm install toastory',
     filename: 'App.tsx',
     code: `import { Toaster, toast, ui } from 'toastory/native';
 
