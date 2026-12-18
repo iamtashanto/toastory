@@ -5,102 +5,50 @@ import { ui, toast } from 'toastory';
 import type { ToastPosition, RobotCharacter } from 'toastory';
 import { THEME_REGISTRY } from '@/lib/theme-generator';
 import { CodeSnippet } from '@/components/CodeSnippet';
-
-const SAMPLE_BANNER_SVG = `data:image/svg+xml,${encodeURIComponent(
-  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 160"><defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#2563eb"/><stop offset="50%" stop-color="#7c3aed"/><stop offset="100%" stop-color="#ec4899"/></linearGradient></defs><rect width="600" height="160" fill="url(#bg)"/><circle cx="520" cy="30" r="80" fill="rgba(255,255,255,0.14)"/><text x="28" y="88" font-family="-apple-system,system-ui,sans-serif" font-size="24" font-weight="800" fill="#fff">toastory v0.3.1 Studio</text><text x="28" y="120" font-family="monospace" font-size="13" fill="rgba(255,255,255,0.85)">Spring Physics · Dynamic Island · 10 SVG Robots</text></svg>`
-)}`;
+import { decodePlayground, defaultConfig, encodePlayground, type PlaygroundConfig } from '@/lib/playground-config';
+import { buildPlaygroundSnippet, dialogSettings, overlaySettings, sheetActions, toastSettings, wizardSteps } from '@/lib/playground-code';
 
 type FrameworkTab = 'react' | 'nextjs' | 'js' | 'vue' | 'nuxt' | 'angular' | 'svelte' | 'electron' | 'native';
 
 export default function PlaygroundPage() {
-  const [theme, setTheme] = useState('ios-glass');
-  const [mode, setMode] = useState<'dark' | 'light'>('dark');
-  const [position, setPosition] = useState<ToastPosition>('top-center');
-  const [soundEnabled, setSoundEnabled] = useState(true);
-  const [soundCue, setSoundCue] = useState<string>('crystal');
-  const [soundVolume, setSoundVolume] = useState(0.5);
-  const [duration, setDuration] = useState(4000);
-  const [richColors, setRichColors] = useState(false);
-  const [invert, setInvert] = useState(false);
-  const [closeButton, setCloseButton] = useState(true);
-  const [feedbackKind, setFeedbackKind] = useState<
-    'toast' | 'promise' | 'confirm' | 'prompt' | 'alert' | 'steps' | 'sheet' | 'bottomSheet' | 'loading'
-  >('toast');
-  const [toastType, setToastType] = useState<'success' | 'error' | 'info' | 'warning' | 'loading'>('success');
-  const [character, setCharacter] = useState<'none' | RobotCharacter>('none');
-  const [island, setIsland] = useState(false);
-  const [hud, setHud] = useState(false);
-  const [shake, setShake] = useState(false);
-  const [glow, setGlow] = useState(false);
-  const [gradientBorder, setGradientBorder] = useState(false);
-  const [showBannerImage, setShowBannerImage] = useState(false);
-  const [discardText, setDiscardText] = useState('');
-  const [kbdBadge, setKbdBadge] = useState('');
-  const [showTimestamp, setShowTimestamp] = useState(false);
-  const [showToggle, setShowToggle] = useState(false);
-  const [dialogTone, setDialogTone] = useState<'info' | 'warning' | 'danger'>('danger');
-  const [promptInputType, setPromptInputType] = useState<
-    'text' | 'email' | 'password' | 'number' | 'range' | 'select' | 'date' | 'otp'
-  >('text');
-  const [backdrop, setBackdrop] = useState<'blur' | 'dim' | 'none'>('blur');
-  const [allowOutsideClick, setAllowOutsideClick] = useState(true);
-  const [allowEscape, setAllowEscape] = useState(true);
-  const [draggable, setDraggable] = useState(false);
-  const [reverseButtons, setReverseButtons] = useState(false);
-  const [swipeEnabled, setSwipeEnabled] = useState(true);
-  const [title, setTitle] = useState('Deployment Finished');
-  const [description, setDescription] = useState('All 24 microservices updated in us-east-1.');
-  const [actionLabel, setActionLabel] = useState('View Telemetry');
-  const [cancelLabel, setCancelLabel] = useState('Dismiss');
-  const [progress, setProgress] = useState<'none' | 'bar' | 'ring'>('bar');
+  const [settings, setSettings] = useState(defaultConfig);
+  const { theme, mode, position, soundEnabled, soundCue, soundVolume, duration, richColors, invert, closeButton, feedbackKind, toastType, character, island, hud, shake, glow, gradientBorder, showBannerImage, discardText, kbdBadge, showTimestamp, showToggle, dialogTone, promptInputType, backdrop, allowOutsideClick, allowEscape, draggable, reverseButtons, swipeEnabled, title, description, actionLabel, cancelLabel, progress } = settings;
   const [activeCodeTab, setActiveCodeTab] = useState<FrameworkTab>('react');
-  const [shareFeedback, setShareFeedback] = useState(false);
+  const [shareStatus, setShareStatus] = useState('');
+  const [manualShareUrl, setManualShareUrl] = useState('');
 
-  // Sync state from URL hash on mount
+  function set<K extends keyof PlaygroundConfig>(key: K, value: PlaygroundConfig[K]) {
+    setSettings((previous) => ({ ...previous, [key]: value }));
+  }
+
   useEffect(() => {
-    if (typeof window !== 'undefined' && window.location.hash) {
-      const timer = setTimeout(() => {
-        try {
-          const decoded = JSON.parse(decodeURIComponent(window.location.hash.slice(1)));
-          if (decoded.theme) setTheme(decoded.theme);
-          if (decoded.mode) setMode(decoded.mode);
-          if (decoded.position) setPosition(decoded.position);
-          if (decoded.title) setTitle(decoded.title);
-          if (decoded.description) setDescription(decoded.description);
-          if (decoded.feedbackKind) setFeedbackKind(decoded.feedbackKind);
-          if (decoded.duration !== undefined) setDuration(decoded.duration);
-          if (decoded.richColors !== undefined) setRichColors(decoded.richColors);
-          if (decoded.invert !== undefined) setInvert(decoded.invert);
-          if (decoded.backdrop) setBackdrop(decoded.backdrop);
-          if (decoded.promptInputType) setPromptInputType(decoded.promptInputType);
-        } catch {
-          // ignore invalid hash
-        }
-      }, 50);
-      return () => clearTimeout(timer);
-    }
+    const restore = () => {
+      const { hash, search } = window.location;
+      const query = new URLSearchParams(search);
+      const initial = { theme: query.get('theme'), mode: query.get('mode') };
+      setSettings(decodePlayground(hash || '#' + encodeURIComponent(JSON.stringify(initial))));
+    };
+    const timer = window.setTimeout(restore, 0);
+    window.addEventListener('hashchange', restore);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('hashchange', restore);
+      ui.configure({ mode: document.documentElement.dataset.theme === 'light' ? 'light' : 'dark' });
+    };
   }, []);
 
-  const handleShareUrl = () => {
-    const stateObj = {
-      theme,
-      mode,
-      position,
-      title,
-      description,
-      feedbackKind,
-      duration,
-      richColors,
-      invert,
-      backdrop,
-      promptInputType,
-    };
-    const hash = '#' + encodeURIComponent(JSON.stringify(stateObj));
-    window.location.hash = hash;
-    navigator.clipboard.writeText(window.location.href);
-    setShareFeedback(true);
-    toast.success('Playground configuration URL copied to clipboard!', { theme });
-    setTimeout(() => setShareFeedback(false), 2500);
+  const handleShareUrl = async () => {
+    const url = new URL(window.location.href);
+    url.hash = encodePlayground(settings);
+    window.history.replaceState(window.history.state, '', url);
+    try {
+      await navigator.clipboard.writeText(url.href);
+      setShareStatus('Playground link copied.');
+      setManualShareUrl('');
+    } catch {
+      setShareStatus('Copy the playground link from the field below.');
+      setManualShareUrl(url.href);
+    }
   };
 
   const applyPreset = (
@@ -117,124 +65,112 @@ export default function PlaygroundPage() {
       | 'bottomSheet'
       | 'loading',
   ) => {
-    setCharacter('none');
-    setIsland(false);
-    setHud(false);
-    setShake(false);
-    setGlow(false);
-    setGradientBorder(false);
-    setShowBannerImage(false);
-    setDiscardText('');
-    setKbdBadge('');
-    setShowTimestamp(false);
-    setShowToggle(false);
+    setSettings(defaultConfig);
 
     if (preset === 'deployment') {
-      setFeedbackKind('toast');
-      setToastType('success');
-      setTitle('Deployment Succeeded');
-      setDescription('12 edge containers live on us-east in 410ms.');
-      setActionLabel('View Telemetry');
-      setCancelLabel('Dismiss');
-      setTheme('ios-glass');
-      setRichColors(true);
-      setProgress('bar');
-      setSoundCue('success');
+      set('feedbackKind', 'toast');
+      set('toastType', 'success');
+      set('title', 'Deployment Succeeded');
+      set('description', '12 edge containers live on us-east in 410ms.');
+      set('actionLabel', 'View Telemetry');
+      set('cancelLabel', 'Dismiss');
+      set('theme', 'ios-glass');
+      set('richColors', true);
+      set('progress', 'bar');
+      set('soundCue', 'success');
     } else if (preset === 'robot') {
-      setFeedbackKind('toast');
-      setToastType('success');
-      setCharacter('wave');
-      setTitle('AI Build Agent Ready');
-      setDescription('Animated SVG robot mascot with spring entrance physics.');
-      setActionLabel('Inspect');
-      setCancelLabel('Later');
-      setTheme('ios-glass');
-      setSoundCue('crystal');
-      setGlow(true);
+      set('feedbackKind', 'toast');
+      set('toastType', 'success');
+      set('character', 'wave');
+      set('title', 'AI Build Agent Ready');
+      set('description', 'Animated SVG robot mascot with spring entrance physics.');
+      set('actionLabel', 'Inspect');
+      set('cancelLabel', 'Later');
+      set('theme', 'ios-glass');
+      set('soundCue', 'crystal');
+      set('glow', true);
     } else if (preset === 'island') {
-      setFeedbackKind('toast');
-      setToastType('info');
-      setIsland(true);
-      setTitle('FaceTime Audio Connected');
-      setDescription('Elena Rostova · 02:45 duration');
-      setActionLabel('End Call');
-      setCancelLabel('Mute');
-      setTheme('ios-glass');
-      setSoundCue('chime');
+      set('feedbackKind', 'toast');
+      set('toastType', 'info');
+      set('island', true);
+      set('title', 'FaceTime Audio Connected');
+      set('description', 'Elena Rostova · 02:45 duration');
+      set('actionLabel', 'End Call');
+      set('cancelLabel', 'Mute');
+      set('theme', 'ios-glass');
+      set('soundCue', 'chime');
     } else if (preset === 'banner') {
-      setFeedbackKind('toast');
-      setToastType('success');
-      setShowBannerImage(true);
-      setKbdBadge('⌘B');
-      setDiscardText('Discard');
-      setShowTimestamp(true);
-      setShowToggle(true);
-      setTitle('toastory v0.3.5 Engine');
-      setDescription('Full-bleed header banner, custom discard label, and inline switch.');
-      setActionLabel('Explore');
-      setCancelLabel('');
-      setTheme('ios-glass');
-      setSoundCue('mallet');
+      set('feedbackKind', 'toast');
+      set('toastType', 'success');
+      set('showBannerImage', true);
+      set('kbdBadge', '⌘B');
+      set('discardText', 'Discard');
+      set('showTimestamp', true);
+      set('showToggle', true);
+      set('title', 'toastory v0.3.5 Engine');
+      set('description', 'Full-bleed header banner, custom discard label, and inline switch.');
+      set('actionLabel', 'Explore');
+      set('cancelLabel', '');
+      set('theme', 'ios-glass');
+      set('soundCue', 'mallet');
     } else if (preset === 'promise') {
-      setFeedbackKind('promise');
-      setTitle('Syncing cloud database...');
-      setDescription('Streaming latest database snapshot to edge clusters.');
-      setTheme('ios-glass');
-      setSoundCue('pop');
+      set('feedbackKind', 'promise');
+      set('title', 'Syncing cloud database...');
+      set('description', 'Streaming latest database snapshot to edge clusters.');
+      set('theme', 'ios-glass');
+      set('soundCue', 'pop');
     } else if (preset === 'danger') {
-      setFeedbackKind('confirm');
-      setDialogTone('danger');
-      setTitle('Delete Production Cluster?');
-      setDescription('This operation permanently terminates 48 database instances and cannot be undone.');
-      setActionLabel('Delete Cluster');
-      setCancelLabel('Cancel');
-      setBackdrop('blur');
-      setTheme('ios-glass');
+      set('feedbackKind', 'confirm');
+      set('dialogTone', 'danger');
+      set('title', 'Delete Production Cluster?');
+      set('description', 'This operation permanently terminates 48 database instances and cannot be undone.');
+      set('actionLabel', 'Delete Cluster');
+      set('cancelLabel', 'Cancel');
+      set('backdrop', 'blur');
+      set('theme', 'ios-glass');
     } else if (preset === 'otp') {
-      setFeedbackKind('prompt');
-      setPromptInputType('otp');
-      setTitle('Two-Factor Authentication');
-      setDescription('Enter the 6-digit security code sent to your registered authenticator app:');
-      setActionLabel('Verify Code');
-      setCancelLabel('Cancel');
-      setTheme('ios-glass');
+      set('feedbackKind', 'prompt');
+      set('promptInputType', 'otp');
+      set('title', 'Two-Factor Authentication');
+      set('description', 'Enter the 6-digit security code sent to your registered authenticator app:');
+      set('actionLabel', 'Verify Code');
+      set('cancelLabel', 'Cancel');
+      set('theme', 'ios-glass');
     } else if (preset === 'wizard') {
-      setFeedbackKind('steps');
-      setTitle('Project Setup Wizard');
-      setDescription('Configure environment and initialize cloud workspace:');
-      setActionLabel('Next Step');
-      setCancelLabel('Back');
-      setTheme('ios-glass');
+      set('feedbackKind', 'steps');
+      set('title', 'Project Setup Wizard');
+      set('description', 'Configure environment and initialize cloud workspace:');
+      set('actionLabel', 'Next Step');
+      set('cancelLabel', 'Back');
+      set('theme', 'ios-glass');
     } else if (preset === 'sheet') {
-      setFeedbackKind('sheet');
-      setTitle('Export Format Options');
-      setDescription('Choose artifact output compression:');
-      setActionLabel('Export');
-      setCancelLabel('Cancel');
-      setTheme('ios-glass');
+      set('feedbackKind', 'sheet');
+      set('title', 'Export Format Options');
+      set('description', 'Choose artifact output compression:');
+      set('actionLabel', 'Export');
+      set('cancelLabel', 'Cancel');
+      set('theme', 'ios-glass');
     } else if (preset === 'bottomSheet') {
-      setFeedbackKind('bottomSheet');
-      setTitle('Deployment Region Settings');
-      setDescription('Select primary routing data center and failover policy:');
-      setActionLabel('Save Region');
-      setCancelLabel('Close');
-      setTheme('ios-glass');
+      set('feedbackKind', 'bottomSheet');
+      set('title', 'Deployment Region Settings');
+      set('description', 'Select primary routing data center and failover policy:');
+      set('actionLabel', 'Save Region');
+      set('cancelLabel', 'Close');
+      set('theme', 'ios-glass');
     } else if (preset === 'loading') {
-      setFeedbackKind('loading');
-      setTitle('Compiling Next.js static pages...');
-      setDescription('Analyzing production bundle traces and assets:');
-      setTheme('ios-glass');
+      set('feedbackKind', 'loading');
+      set('title', 'Compiling Next.js static pages...');
+      set('description', 'Analyzing production bundle traces and assets:');
+      set('theme', 'ios-glass');
     }
   };
 
   const handleReset = () => {
-    applyPreset('deployment');
-    setPosition('top-center');
-    setMode('dark');
-    setSoundEnabled(true);
-    setSoundVolume(0.5);
-    setDuration(4000);
-    toast.info('Playground reset to default configuration.');
+    setSettings(defaultConfig);
+    setActiveCodeTab('react');
+    setManualShareUrl('');
+    setShareStatus('Playground reset.');
+    window.history.replaceState(window.history.state, '', window.location.pathname);
   };
 
   const playSynthesizerSound = (cue: string) => {
@@ -247,40 +183,12 @@ export default function PlaygroundPage() {
   };
 
   const handleFire = async () => {
-    ui.configure({
-      theme,
-      mode,
-      position,
-      duration,
-      richColors,
-      invert,
-      closeButton,
-    });
+    ui.configure({ mode });
 
     if (feedbackKind === 'toast') {
       playSynthesizerSound(soundCue);
 
-      const toastOptions: Record<string, unknown> = {
-        description: description || undefined,
-        duration,
-        position,
-        theme,
-        richColors,
-        invert,
-        closeButton,
-        progress: progress === 'bar' ? true : progress === 'ring' ? 'ring' : false,
-        swipe: swipeEnabled,
-      };
-
-      if (character !== 'none') toastOptions.character = character;
-      if (island) toastOptions.island = true;
-      if (hud) toastOptions.hud = true;
-      if (shake) toastOptions.shake = true;
-      if (glow) toastOptions.glow = true;
-      if (gradientBorder) toastOptions.gradientBorder = true;
-      if (showBannerImage) toastOptions.image = SAMPLE_BANNER_SVG;
-      if (discardText.trim()) toastOptions.discardText = discardText.trim();
-      if (kbdBadge.trim()) toastOptions.kbd = kbdBadge.trim();
+      const toastOptions: Parameters<typeof toast.success>[1] = toastSettings(settings);
       if (showTimestamp) toastOptions.timestamp = new Date();
       if (showToggle) {
         toastOptions.toggle = {
@@ -310,106 +218,26 @@ export default function PlaygroundPage() {
 
       toast[toastType](title, toastOptions);
     } else if (feedbackKind === 'promise') {
-      const asyncTask = new Promise<{ items: number }>((resolve, reject) => {
-        setTimeout(() => {
-          if (Math.random() > 0.15) {
-            resolve({ items: 24 });
-          } else {
-            reject(new Error('Network gateway timeout after 2000ms'));
-          }
-        }, 2000);
-      });
-
-      toast.promise(
-        asyncTask,
-        {
-          loading: 'Syncing cloud database...',
-          success: (data) => `Synchronized ${data.items} database records successfully!`,
-          error: (err) => `Sync failed: ${err instanceof Error ? err.message : String(err)}`,
-        },
-        { theme, position },
-      );
-    } else if (feedbackKind === 'confirm') {
-      const res = await ui.confirm({
-        title,
-        text: description,
-        tone: dialogTone,
-        backdrop,
-        draggable,
-        reverseButtons,
-        allowOutsideClick,
-        allowEscape,
-        theme,
-        confirmButton: { label: actionLabel || 'Confirm Action' },
-        cancelButton: { label: cancelLabel || 'Cancel' },
-      });
-      if (res.isConfirmed) {
-        toast.success('Confirmed by user!', { theme });
-      } else {
-        toast.info(`Dismissed via: ${res.dismiss || 'cancel'}`, { theme });
-      }
-    } else if (feedbackKind === 'alert') {
-      await ui.alert({
-        title,
-        text: description,
-        tone: dialogTone,
-        backdrop,
-        theme,
-        confirmButton: { label: actionLabel || 'Acknowledge' },
-      });
-      toast.info('Alert acknowledged', { theme });
-    } else if (feedbackKind === 'prompt') {
-      const res = await ui.prompt({
-        title,
-        text: description,
-        input: promptInputType,
-        backdrop,
-        theme,
-        inputValue: promptInputType === 'email' ? 'dev@toastory.dev' : '',
-        placeholder: 'Enter requested value...',
-        validate: (v) => (!v ? 'This field cannot be left blank' : undefined),
-        confirmButton: { label: actionLabel || 'Submit Value' },
-        cancelButton: { label: cancelLabel || 'Cancel' },
-      });
-      if (res.isConfirmed) {
-        toast.success(`Prompt submitted: "${res.value}"`, { theme });
+      const task = new Promise((resolve) => setTimeout(resolve, 1200));
+      toast.promise(task, {
+        loading: title || 'Syncing…',
+        success: description || 'Sync complete.',
+        error: 'Sync failed.',
+      }, { theme, position, duration });
+    } else if (feedbackKind === 'confirm' || feedbackKind === 'alert' || feedbackKind === 'prompt') {
+      const result = await ui[feedbackKind](dialogSettings(settings));
+      if (result.isConfirmed && feedbackKind !== 'alert') {
+        toast.success(feedbackKind === 'confirm' ? 'Confirmed' : 'Value submitted', { theme });
       }
     } else if (feedbackKind === 'steps') {
-      const steps = [
-        {
-          title: 'Step 1: Workspace Identifier',
-          text: 'Name your development team workspace:',
-          input: 'text' as const,
-          placeholder: 'e.g. acme-corp',
-          validate: (v: unknown) => (!v ? 'Identifier required' : undefined),
-        },
-        {
-          title: 'Step 2: Region Selection',
-          text: 'Choose primary datacenter region:',
-          input: 'select' as const,
-          options: ['us-east-1 (N. Virginia)', 'eu-central-1 (Frankfurt)', 'ap-southeast-1 (Singapore)'],
-        },
-        {
-          title: 'Step 3: Access Level',
-          text: 'Select your team authorization tier:',
-          input: 'radio' as const,
-          options: ['Standard Developer', 'Security Lead', 'Organization Admin'],
-        },
-      ];
-      const res = await ui.steps(steps);
-      if (res.isConfirmed) {
-        toast.success(`Completed 3-step wizard! Workspace: "${res.value}"`, { theme });
-      }
+      await ui.steps(wizardSteps.map((step) => ({
+        ...step, theme, backdrop, allowOutsideClick, allowEscape,
+      })));
     } else if (feedbackKind === 'sheet') {
       const res = await ui.sheet({
-        title,
-        theme,
-        backdrop,
-        actions: [
-          { label: 'Download JSON Artifact', value: 'json' },
-          { label: 'Export Compressed TAR.GZ', value: 'tar' },
-          { label: 'Delete Cached Bundle', value: 'delete', tone: 'danger' },
-        ],
+        ...overlaySettings(settings),
+        message: description,
+        actions: sheetActions,
         cancel: { label: cancelLabel || 'Cancel' },
       });
       if (res.isConfirmed) {
@@ -417,23 +245,18 @@ export default function PlaygroundPage() {
       }
     } else if (feedbackKind === 'bottomSheet') {
       ui.bottomSheet({
-        title,
-        text: description,
-        theme,
-        backdrop,
+        ...overlaySettings(settings),
         snapPoints: [0.4, 0.85],
-        confirmButton: { label: actionLabel || 'Apply Settings' },
+        confirmButton: { label: actionLabel || 'Apply settings' },
+        cancelButton: { label: cancelLabel || 'Cancel' },
       });
     } else if (feedbackKind === 'loading') {
       const handle = ui.loading({
-        text: 'Compiling project bundle...',
+        title, text: description, theme, backdrop, allowEscape,
         progress: 0.25,
       });
-      setTimeout(() => handle.update({ progress: 0.75, text: 'Optimizing modules...' }), 1200);
-      setTimeout(() => {
-        handle.close();
-        toast.success('Loading operation finished!', { theme });
-      }, 2500);
+      setTimeout(() => handle.update({ progress: 0.75, text: 'Optimizing modules…' }), 1200);
+      setTimeout(() => handle.close(), 2500);
     }
   };
 
@@ -449,370 +272,18 @@ export default function PlaygroundPage() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
 
-  // Generate dynamic, idiomatic code for all 9 frameworks
-  const getGeneratedSnippet = (): string => {
-    const extraOpts: string[] = [];
-    if (duration !== 4000) extraOpts.push(`      duration: ${duration},`);
-    if (richColors) extraOpts.push(`      richColors: true,`);
-    if (invert) extraOpts.push(`      invert: true,`);
-    if (!closeButton) extraOpts.push(`      closeButton: false,`);
-    if (character !== 'none') extraOpts.push(`      character: '${character}',`);
-    if (island) extraOpts.push(`      island: true,`);
-    if (hud) extraOpts.push(`      hud: true,`);
-    if (shake) extraOpts.push(`      shake: true,`);
-    if (glow) extraOpts.push(`      glow: true,`);
-    if (gradientBorder) extraOpts.push(`      gradientBorder: true,`);
-    if (showBannerImage) extraOpts.push(`      image: '/assets/banner.png',`);
-    if (discardText.trim()) extraOpts.push(`      discardText: '${discardText.trim()}',`);
-    if (kbdBadge.trim()) extraOpts.push(`      kbd: '${kbdBadge.trim()}',`);
-    if (showTimestamp) extraOpts.push(`      timestamp: new Date(),`);
-    if (showToggle) extraOpts.push(`      toggle: { label: 'Live Sync', checked: true, onChange: (v) => console.log(v) },`);
-    if (progress !== 'none') extraOpts.push(`      progress: ${progress === 'bar'},`);
-    if (actionLabel.trim()) extraOpts.push(`      action: { label: '${actionLabel.trim()}', onClick: () => console.log('Action triggered') },`);
-    if (cancelLabel.trim()) extraOpts.push(`      cancel: { label: '${cancelLabel.trim()}' },`);
-
-    const optionsBody = extraOpts.length > 0 ? `,\n${extraOpts.join('\n')}` : '';
-
-    // 1. REACT
-    if (activeCodeTab === 'react') {
-      if (feedbackKind === 'toast') {
-        return `import { Toaster, toast } from 'toastory/react';
-import 'toastory/themes/${theme}.css';
-
-export default function App() {
-  const triggerNotification = () => {
-    toast.${toastType}('${title}', {
-      description: '${description}',
-      position: '${position}'${optionsBody}
-    });
-  };
+  const generatedSnippet = buildPlaygroundSnippet(activeCodeTab, settings);
 
   return (
-    <div>
-      <Toaster theme="${theme}" mode="${mode}" position="${position}" />
-      <button onClick={triggerNotification}>Trigger Notification</button>
-    </div>
-  );
-}`;
-      }
-      if (feedbackKind === 'promise') {
-        return `import { Toaster, toast } from 'toastory/react';
-import 'toastory/themes/${theme}.css';
-
-export default function AsyncSync() {
-  const syncData = () => {
-    toast.promise(
-      fetch('/api/sync').then(res => res.json()),
-      {
-        loading: 'Syncing database snapshot...',
-        success: (data) => \`Synced \${data.count} records successfully!\`,
-        error: 'Failed to synchronize with edge clusters.'
-      },
-      { theme: '${theme}', position: '${position}' }
-    );
-  };
-
-  return (
-    <>
-      <Toaster theme="${theme}" position="${position}" />
-      <button onClick={syncData}>Start Async Operation</button>
-    </>
-  );
-}`;
-      }
-      if (feedbackKind === 'confirm' || feedbackKind === 'alert') {
-        return `import { ui } from 'toastory';
-import 'toastory/themes/${theme}.css';
-
-export default function DialogModal() {
-  const handleAction = async () => {
-    const res = await ui.${feedbackKind === 'confirm' ? 'confirm' : 'alert'}({
-      title: '${title}',
-      text: '${description}',
-      tone: '${dialogTone}',
-      backdrop: '${backdrop}',
-      draggable: ${draggable},
-      reverseButtons: ${reverseButtons},
-      confirmButton: { label: '${actionLabel || 'Confirm'}' }
-    });
-    if (res.isConfirmed) {
-      console.log('Action confirmed');
-    }
-  };
-
-  return <button onClick={handleAction}>Open Modal</button>;
-}`;
-      }
-      if (feedbackKind === 'prompt') {
-        return `import { ui } from 'toastory';
-import 'toastory/themes/${theme}.css';
-
-export default function PromptDialog() {
-  const askInput = async () => {
-    const res = await ui.prompt({
-      title: '${title}',
-      text: '${description}',
-      input: '${promptInputType}',
-      backdrop: '${backdrop}',
-      theme: '${theme}',
-      validate: (val) => (!val ? 'Input required' : undefined)
-    });
-    if (res.isConfirmed) {
-      console.log('Submitted value:', res.value);
-    }
-  };
-
-  return <button onClick={askInput}>Open Prompt</button>;
-}`;
-      }
-      if (feedbackKind === 'bottomSheet' || feedbackKind === 'sheet') {
-        return `import { ui } from 'toastory';
-import 'toastory/themes/${theme}.css';
-
-export default function SheetTrigger() {
-  const openSheet = () => {
-    ui.${feedbackKind === 'bottomSheet' ? 'bottomSheet' : 'sheet'}({
-      title: '${title}',
-      text: '${description}',
-      backdrop: '${backdrop}',
-      theme: '${theme}',
-      confirmButton: { label: '${actionLabel || 'Apply'}' }
-    });
-  };
-
-  return <button onClick={openSheet}>Open Sheet</button>;
-}`;
-      }
-      return `import { ui } from 'toastory';
-import 'toastory/themes/${theme}.css';
-
-export default function LoadingDemo() {
-  const runTask = () => {
-    const handle = ui.loading({ text: 'Processing data bundle...', progress: 0.3 });
-    setTimeout(() => handle.update({ progress: 0.8, text: 'Finalizing modules...' }), 1000);
-    setTimeout(() => handle.close(), 2000);
-  };
-
-  return <button onClick={runTask}>Execute Operation</button>;
-}`;
-    }
-
-    // 2. NEXT.JS
-    if (activeCodeTab === 'nextjs') {
-      return `'use client';
-
-import { Toaster, toast } from 'toastory/react';
-import 'toastory/themes/${theme}.css';
-
-export default function NotificationButton() {
-  const showFeedback = () => {
-    toast.${toastType}('${title}', {
-      description: '${description}',
-      position: '${position}'${optionsBody}
-    });
-  };
-
-  return (
-    <>
-      <Toaster theme="${theme}" mode="${mode}" position="${position}" />
-      <button onClick={showFeedback} className="px-4 py-2 rounded-lg bg-blue-600 text-white">
-        Trigger Feedback
-      </button>
-    </>
-  );
-}`;
-    }
-
-    // 3. PLAIN JS
-    if (activeCodeTab === 'js') {
-      if (feedbackKind === 'toast') {
-        return `import { toast, ui } from 'toastory';
-import 'toastory/themes/${theme}.css';
-
-ui.configure({
-  theme: '${theme}',
-  mode: '${mode}',
-  position: '${position}',
-  duration: ${duration}
-});
-
-document.getElementById('notify-btn')?.addEventListener('click', () => {
-  toast.${toastType}('${title}', {
-    description: '${description}'${optionsBody}
-  });
-});`;
-      }
-      return `import { ui } from 'toastory';
-import 'toastory/themes/${theme}.css';
-
-ui.configure({ theme: '${theme}', mode: '${mode}' });
-
-document.getElementById('modal-btn')?.addEventListener('click', async () => {
-  const res = await ui.confirm({
-    title: '${title}',
-    text: '${description}',
-    tone: '${dialogTone}',
-    backdrop: '${backdrop}'
-  });
-  if (res.isConfirmed) {
-    console.log('User confirmed');
-  }
-});`;
-    }
-
-    // 4. VUE
-    if (activeCodeTab === 'vue') {
-      return `<script setup lang="ts">
-import { Toaster, toast } from 'toastory/vue';
-import 'toastory/themes/${theme}.css';
-
-function triggerNotification() {
-  toast.${toastType}('${title}', {
-    description: '${description}',
-    position: '${position}'${optionsBody}
-  });
-}
-</script>
-
-<template>
-  <div>
-    <Toaster theme="${theme}" mode="${mode}" position="${position}" />
-    <button @click="triggerNotification">Trigger Notification</button>
-  </div>
-</template>`;
-    }
-
-    // 5. NUXT
-    if (activeCodeTab === 'nuxt') {
-      return `<!-- components/FeedbackTrigger.vue -->
-<script setup lang="ts">
-import { Toaster, toast } from 'toastory/vue';
-import 'toastory/themes/${theme}.css';
-
-const showNotice = () => {
-  toast.${toastType}('${title}', {
-    description: '${description}',
-    position: '${position}'${optionsBody}
-  });
-};
-</script>
-
-<template>
-  <div>
-    <ClientOnly>
-      <Toaster theme="${theme}" mode="${mode}" position="${position}" />
-    </ClientOnly>
-    <button @click="showNotice">Show Notification</button>
-  </div>
-</template>`;
-    }
-
-    // 6. ANGULAR
-    if (activeCodeTab === 'angular') {
-      return `import { Component, OnInit } from '@angular/core';
-import { toast, ui } from 'toastory';
-import 'toastory/themes/${theme}.css';
-
-@Component({
-  selector: 'app-feedback-trigger',
-  standalone: true,
-  template: \`
-    <button (click)="triggerFeedback()">Trigger Notification</button>
-  \`
-})
-export class FeedbackTriggerComponent implements OnInit {
-  ngOnInit() {
-    ui.configure({
-      theme: '${theme}',
-      mode: '${mode}',
-      position: '${position}'
-    });
-  }
-
-  triggerFeedback() {
-    toast.${toastType}('${title}', {
-      description: '${description}'${optionsBody}
-    });
-  }
-}`;
-    }
-
-    // 7. SVELTE
-    if (activeCodeTab === 'svelte') {
-      return `<script lang="ts">
-  import { Toaster, toast } from 'toastory/svelte';
-  import 'toastory/themes/${theme}.css';
-
-  function trigger() {
-    toast.${toastType}('${title}', {
-      description: '${description}',
-      position: '${position}'${optionsBody}
-    });
-  }
-</script>
-
-<Toaster theme="${theme}" mode="${mode}" position="${position}" />
-<button on:click={trigger}>Trigger Notification</button>`;
-    }
-
-    // 8. ELECTRON
-    if (activeCodeTab === 'electron') {
-      return `// Renderer process
-import { toast, ui } from 'toastory';
-import 'toastory/themes/${theme}.css';
-
-ui.configure({
-  theme: '${theme}',
-  mode: '${mode}',
-  position: '${position}'
-});
-
-export function notifyNativeWindow() {
-  toast.${toastType}('${title}', {
-    description: '${description}',
-    sound: 'crystal'${optionsBody}
-  });
-}`;
-    }
-
-    // 9. REACT NATIVE
-    return `import React from 'react';
-import { View, Button } from 'react-native';
-import { Toaster, toast } from 'toastory/native';
-
-export default function MobileScreen() {
-  const triggerNativeToast = () => {
-    toast.${toastType}('${title}', {
-      description: '${description}',
-      position: 'top'${character !== 'none' ? `,\n      character: '${character}'` : ''}
-    });
-  };
-
-  return (
-    <View style={{ flex: 1, justifyContent: 'center', padding: 20 }}>
-      <Toaster position="top" />
-      <Button title="Trigger Native Toast" onPress={triggerNativeToast} />
-    </View>
-  );
-}`;
-  };
-
-  return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-8 text-left">
+    <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-8 text-left">
       {/* Studio Header */}
       <div className="border-b border-[var(--site-border)] pb-6 flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2 mb-1.5">
-            <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
-              v0.3.1 Active Engine
-            </span>
-            <span className="text-xs text-[var(--site-muted)]">Real Spring Physics · 21 Themes · 9 Frameworks</span>
-          </div>
           <h1 className="text-3xl sm:text-5xl font-extrabold text-[var(--site-fg)] tracking-tight">
-            toastory Studio Playground
+            Toastory Playground
           </h1>
           <p className="text-sm sm:text-base text-[var(--site-muted)] mt-1 max-w-2xl">
-            Trigger live spring animations, dynamic island morphing, and glass dialogs directly in your browser, then export copy-ready code.
+            Preview toasts, dialogs, sheets and progress overlays, then copy a code example for your framework.
           </p>
         </div>
 
@@ -824,8 +295,7 @@ export default function MobileScreen() {
             className="px-3.5 py-2 rounded-xl border border-[var(--site-border)] bg-[var(--site-surface-raised)] hover:bg-[var(--site-surface)] text-xs font-semibold text-[var(--site-fg)] transition-all shadow-sm flex items-center gap-1.5"
             title="Share configuration link"
           >
-            <span>{shareFeedback ? 'Copied Link!' : 'Share Preset URL'}</span>
-            <span className="text-[10px]">🔗</span>
+            Copy share link
           </button>
 
           <button
@@ -840,7 +310,7 @@ export default function MobileScreen() {
             href="https://www.supportkori.com/iamtashanto"
             target="_blank"
             rel="noopener noreferrer"
-            className="px-3 py-2 rounded-xl border border-rose-500/30 bg-rose-500/10 hover:bg-rose-500/20 text-xs font-semibold text-rose-400 transition-colors flex items-center gap-1"
+            className="px-3 py-2 rounded-xl border border-rose-500/30 bg-rose-500/10 hover:bg-rose-500/20 text-xs font-semibold text-[var(--site-negative-text)] transition-colors flex items-center gap-1"
           >
             <span>Support</span> ♥
           </a>
@@ -870,7 +340,7 @@ export default function MobileScreen() {
               key={p.id}
               type="button"
               onClick={() => applyPreset(p.id as Parameters<typeof applyPreset>[0])}
-              className="px-3 py-1.5 rounded-xl border border-[var(--site-border)] bg-[var(--site-surface-raised)] hover:bg-blue-600/10 hover:border-blue-500/40 hover:text-blue-400 text-xs font-medium text-[var(--site-fg)] transition-all shadow-sm flex items-center gap-1.5"
+              className="px-3 py-1.5 rounded-xl border border-[var(--site-border)] bg-[var(--site-surface-raised)] hover:bg-blue-600/10 hover:border-blue-500/40 hover:text-[var(--site-link)] text-xs font-medium text-[var(--site-fg)] transition-all shadow-sm flex items-center gap-1.5"
             >
               <span>{p.icon}</span>
               <span>{p.label}</span>
@@ -880,16 +350,20 @@ export default function MobileScreen() {
       </div>
 
       {/* Main Studio Two-Column Grid */}
+      <p role="status" className="text-sm text-[var(--site-muted)]">{shareStatus}</p>
+      {manualShareUrl && (
+        <input aria-label="Playground share link" readOnly value={manualShareUrl} onFocus={(event) => event.currentTarget.select()} className="w-full rounded-lg border border-[var(--site-border)] p-2 text-sm" />
+      )}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         {/* LEFT COLUMN: Customization Controls (6 cols) */}
-        <div className="lg:col-span-6 space-y-6">
+        <div className="min-w-0 lg:col-span-6 space-y-6">
           {/* Card 1: Feedback Kind & Preset Type */}
           <div className="p-5 rounded-2xl border border-[var(--site-border)] bg-[var(--site-card-bg)] space-y-4 shadow-sm">
             <div className="flex items-center justify-between border-b border-[var(--site-border)] pb-3">
               <span className="text-xs font-bold uppercase tracking-wider text-[var(--site-fg)]">
-                1. Feedback Component Kind
+                Feedback Component Kind
               </span>
-              <span className="text-xs text-blue-500 font-mono font-medium">ui.{feedbackKind}</span>
+              <span className="text-xs text-[var(--site-link)] font-mono font-medium">ui.{feedbackKind}</span>
             </div>
 
             <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
@@ -907,7 +381,8 @@ export default function MobileScreen() {
                 <button
                   key={k.id}
                   type="button"
-                  onClick={() => setFeedbackKind(k.id as typeof feedbackKind)}
+                  aria-pressed={feedbackKind === k.id}
+                  onClick={() => set('feedbackKind', k.id as typeof feedbackKind)}
                   className={`px-3 py-2 rounded-xl text-xs font-medium transition-all text-center ${
                     feedbackKind === k.id
                       ? 'bg-blue-600 text-white font-semibold shadow-md shadow-blue-500/20'
@@ -930,10 +405,11 @@ export default function MobileScreen() {
                     <button
                       key={t}
                       type="button"
-                      onClick={() => setToastType(t)}
+                      aria-pressed={toastType === t}
+                      onClick={() => set('toastType', t)}
                       className={`px-2 py-1.5 rounded-lg text-xs capitalize transition-all text-center ${
                         toastType === t
-                          ? 'bg-[var(--site-surface)] border border-blue-500 text-blue-400 font-bold'
+                          ? 'bg-[var(--site-surface)] border border-blue-500 text-[var(--site-link)] font-bold'
                           : 'border border-[var(--site-border)] text-[var(--site-muted)] hover:text-[var(--site-fg)]'
                       }`}
                     >
@@ -953,22 +429,24 @@ export default function MobileScreen() {
 
             <div className="space-y-3">
               <div>
-                <label className="block text-xs font-medium text-[var(--site-muted)] mb-1">Title / Headline</label>
+                <label htmlFor="playground-title" className="block text-xs font-medium text-[var(--site-muted)] mb-1">Title / Headline</label>
                 <input
+                  id="playground-title"
                   type="text"
-                  value={title}
-                  onChange={(e) => setTitle(e.target.value)}
+                  maxLength={2000} value={title}
+                  onChange={(e) => set('title', e.target.value)}
                   className="w-full px-3 py-2 rounded-xl border border-[var(--site-border)] bg-[var(--site-surface-raised)] text-sm text-[var(--site-fg)] focus:outline-none focus:border-blue-500"
                   placeholder="Notification title..."
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-[var(--site-muted)] mb-1">Description / Subtext</label>
+                <label htmlFor="playground-description" className="block text-xs font-medium text-[var(--site-muted)] mb-1">Description / Subtext</label>
                 <textarea
+                  id="playground-description"
                   rows={2}
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
+                  maxLength={2000} value={description}
+                  onChange={(e) => set('description', e.target.value)}
                   className="w-full px-3 py-2 rounded-xl border border-[var(--site-border)] bg-[var(--site-surface-raised)] text-xs text-[var(--site-fg)] focus:outline-none focus:border-blue-500 resize-none"
                   placeholder="Detailed notification description..."
                 />
@@ -976,21 +454,23 @@ export default function MobileScreen() {
 
               <div className="grid grid-cols-2 gap-3 pt-1">
                 <div>
-                  <label className="block text-xs font-medium text-[var(--site-muted)] mb-1">Primary Action Label</label>
+                  <label htmlFor="playground-action-label" className="block text-xs font-medium text-[var(--site-muted)] mb-1">Primary Action Label</label>
                   <input
-                    type="text"
-                    value={actionLabel}
-                    onChange={(e) => setActionLabel(e.target.value)}
+                    id="playground-action-label"
+                  type="text"
+                    maxLength={2000} value={actionLabel}
+                    onChange={(e) => set('actionLabel', e.target.value)}
                     className="w-full px-3 py-1.5 rounded-xl border border-[var(--site-border)] bg-[var(--site-surface-raised)] text-xs text-[var(--site-fg)] focus:outline-none focus:border-blue-500"
                     placeholder="e.g. View Details"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-[var(--site-muted)] mb-1">Cancel / Dismiss Label</label>
+                  <label htmlFor="playground-cancel-label" className="block text-xs font-medium text-[var(--site-muted)] mb-1">Cancel / Dismiss Label</label>
                   <input
-                    type="text"
-                    value={cancelLabel}
-                    onChange={(e) => setCancelLabel(e.target.value)}
+                    id="playground-cancel-label"
+                  type="text"
+                    maxLength={2000} value={cancelLabel}
+                    onChange={(e) => set('cancelLabel', e.target.value)}
                     className="w-full px-3 py-1.5 rounded-xl border border-[var(--site-border)] bg-[var(--site-surface-raised)] text-xs text-[var(--site-fg)] focus:outline-none focus:border-blue-500"
                     placeholder="e.g. Dismiss"
                   />
@@ -1007,10 +487,11 @@ export default function MobileScreen() {
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
-                <label className="block text-xs font-medium text-[var(--site-muted)] mb-1">CSS Theme Preset</label>
+                <label htmlFor="playground-theme" className="block text-xs font-medium text-[var(--site-muted)] mb-1">CSS Theme Preset</label>
                 <select
+                  id="playground-theme"
                   value={theme}
-                  onChange={(e) => setTheme(e.target.value)}
+                  onChange={(e) => set('theme', e.target.value)}
                   className="w-full px-3 py-2 rounded-xl border border-[var(--site-border)] bg-[var(--site-surface-raised)] text-xs text-[var(--site-fg)] focus:outline-none focus:border-blue-500"
                 >
                   {THEME_REGISTRY.map((t) => (
@@ -1022,10 +503,11 @@ export default function MobileScreen() {
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-[var(--site-muted)] mb-1">Mode</label>
+                <label htmlFor="playground-mode" className="block text-xs font-medium text-[var(--site-muted)] mb-1">Mode</label>
                 <select
+                  id="playground-mode"
                   value={mode}
-                  onChange={(e) => setMode(e.target.value as 'dark' | 'light')}
+                  onChange={(e) => set('mode', e.target.value as 'dark' | 'light')}
                   className="w-full px-3 py-2 rounded-xl border border-[var(--site-border)] bg-[var(--site-surface-raised)] text-xs text-[var(--site-fg)] focus:outline-none focus:border-blue-500"
                 >
                   <option value="dark">Dark Glass</option>
@@ -1034,10 +516,11 @@ export default function MobileScreen() {
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-[var(--site-muted)] mb-1">Screen Position</label>
+                <label htmlFor="playground-position" className="block text-xs font-medium text-[var(--site-muted)] mb-1">Screen Position</label>
                 <select
+                  id="playground-position"
                   value={position}
-                  onChange={(e) => setPosition(e.target.value as ToastPosition)}
+                  onChange={(e) => set('position', e.target.value as ToastPosition)}
                   className="w-full px-3 py-2 rounded-xl border border-[var(--site-border)] bg-[var(--site-surface-raised)] text-xs text-[var(--site-fg)] focus:outline-none focus:border-blue-500"
                 >
                   <option value="top-center">top-center</option>
@@ -1046,7 +529,7 @@ export default function MobileScreen() {
                   <option value="bottom-center">bottom-center</option>
                   <option value="bottom-right">bottom-right</option>
                   <option value="bottom-left">bottom-left</option>
-                  <option value="center-center">center-center (HUD)</option>
+                  <option value="center">center (HUD)</option>
                 </select>
               </div>
             </div>
@@ -1057,7 +540,7 @@ export default function MobileScreen() {
                 <input
                   type="checkbox"
                   checked={richColors}
-                  onChange={(e) => setRichColors(e.target.checked)}
+                  onChange={(e) => set('richColors', e.target.checked)}
                   className="rounded accent-blue-600"
                 />
                 <span>Rich Colors</span>
@@ -1067,7 +550,7 @@ export default function MobileScreen() {
                 <input
                   type="checkbox"
                   checked={invert}
-                  onChange={(e) => setInvert(e.target.checked)}
+                  onChange={(e) => set('invert', e.target.checked)}
                   className="rounded accent-blue-600"
                 />
                 <span>Invert Contrast</span>
@@ -1077,7 +560,7 @@ export default function MobileScreen() {
                 <input
                   type="checkbox"
                   checked={closeButton}
-                  onChange={(e) => setCloseButton(e.target.checked)}
+                  onChange={(e) => set('closeButton', e.target.checked)}
                   className="rounded accent-blue-600"
                 />
                 <span>Close Button</span>
@@ -1087,7 +570,7 @@ export default function MobileScreen() {
                 <input
                   type="checkbox"
                   checked={glow}
-                  onChange={(e) => setGlow(e.target.checked)}
+                  onChange={(e) => set('glow', e.target.checked)}
                   className="rounded accent-blue-600"
                 />
                 <span>Ambient Glow</span>
@@ -1097,7 +580,7 @@ export default function MobileScreen() {
                 <input
                   type="checkbox"
                   checked={gradientBorder}
-                  onChange={(e) => setGradientBorder(e.target.checked)}
+                  onChange={(e) => set('gradientBorder', e.target.checked)}
                   className="rounded accent-blue-600"
                 />
                 <span>Gradient Border</span>
@@ -1107,7 +590,7 @@ export default function MobileScreen() {
                 <input
                   type="checkbox"
                   checked={showBannerImage}
-                  onChange={(e) => setShowBannerImage(e.target.checked)}
+                  onChange={(e) => set('showBannerImage', e.target.checked)}
                   className="rounded accent-blue-600"
                 />
                 <span>Header Banner</span>
@@ -1117,52 +600,58 @@ export default function MobileScreen() {
 
           {/* Card 4: Mascots & Dynamic Island */}
           <div className="p-5 rounded-2xl border border-[var(--site-border)] bg-[var(--site-card-bg)] space-y-4 shadow-sm">
-            <span className="text-xs font-bold uppercase tracking-wider text-purple-400 block border-b border-[var(--site-border)] pb-3">
-              4. Mascots, Dynamic Island &amp; Micro-Interactions
+            <span className="text-xs font-bold uppercase tracking-wider text-[var(--site-purple-text)] block border-b border-[var(--site-border)] pb-3">
+              Mascots, Dynamic Island &amp; Micro-Interactions
             </span>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-medium text-[var(--site-muted)] mb-1">
+                <label htmlFor="playground-character" className="block text-xs font-medium text-[var(--site-muted)] mb-1">
                   Robot Mascot Character (10 SVG)
                 </label>
                 <select
+                  id="playground-character"
                   value={character}
-                  onChange={(e) => setCharacter(e.target.value as 'none' | RobotCharacter)}
+                  onChange={(e) => set('character', e.target.value as 'none' | RobotCharacter)}
                   className="w-full px-3 py-2 rounded-xl border border-[var(--site-border)] bg-[var(--site-surface-raised)] text-xs text-[var(--site-fg)] focus:outline-none focus:border-purple-500"
                 >
-                  <option value="none">No Mascot (Standard Status Icon)</option>
+                  <option value="none">No mascot</option>
                   <option value="wave">wave (Welcome / Friendly)</option>
-                  <option value="wink">wink (Success / Playful)</option>
-                  <option value="cheer">cheer (Celebration)</option>
-                  <option value="love">love (Heart / Favorited)</option>
-                  <option value="curious">curious (Question / Tip)</option>
-                  <option value="working">working (Processing Tasks)</option>
-                  <option value="surprised">surprised (Alert / Attention)</option>
-                  <option value="sleep">sleep (Idle / Paused)</option>
-                  <option value="cool">cool (Sunglasses / Done)</option>
-                  <option value="alert">alert (Warning / Notice)</option>
+                  <option value="success">success</option>
+                  <option value="shock">shock</option>
+                  <option value="think">think</option>
+                  <option value="search">search</option>
+                  <option value="loading">loading</option>
+                  <option value="error">error</option>
+                  <option value="sleep">sleep</option>
+                  <option value="base">base</option>
+                  <option value="headPalm">headPalm</option>
                 </select>
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-[var(--site-muted)] mb-1">Custom Discard Label</label>
+                <label htmlFor="playground-discard" className="block text-xs font-medium text-[var(--site-muted)] mb-1">Custom Discard Label</label>
                 <input
+                  id="playground-discard"
                   type="text"
-                  value={discardText}
-                  onChange={(e) => setDiscardText(e.target.value)}
+                  maxLength={2000} value={discardText}
+                  onChange={(e) => set('discardText', e.target.value)}
                   className="w-full px-3 py-2 rounded-xl border border-[var(--site-border)] bg-[var(--site-surface-raised)] text-xs text-[var(--site-fg)] focus:outline-none focus:border-purple-500"
                   placeholder="e.g. Discard, Snooze"
                 />
               </div>
             </div>
 
+            <label className="block text-xs font-medium text-[var(--site-muted)]">
+              Keyboard shortcut badge
+              <input type="text" maxLength={2000} value={kbdBadge} onChange={(event) => set('kbdBadge', event.target.value)} className="mt-1 block w-full rounded-xl border border-[var(--site-border)] bg-[var(--site-surface-raised)] px-3 py-2" />
+            </label>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-1">
               <label className="flex items-center gap-2 text-xs text-[var(--site-fg)] cursor-pointer">
                 <input
                   type="checkbox"
                   checked={island}
-                  onChange={(e) => setIsland(e.target.checked)}
+                  onChange={(e) => set('island', e.target.checked)}
                   className="rounded accent-purple-600"
                 />
                 <span>Dynamic Island</span>
@@ -1172,7 +661,7 @@ export default function MobileScreen() {
                 <input
                   type="checkbox"
                   checked={hud}
-                  onChange={(e) => setHud(e.target.checked)}
+                  onChange={(e) => set('hud', e.target.checked)}
                   className="rounded accent-purple-600"
                 />
                 <span>Silent HUD</span>
@@ -1182,7 +671,7 @@ export default function MobileScreen() {
                 <input
                   type="checkbox"
                   checked={shake}
-                  onChange={(e) => setShake(e.target.checked)}
+                  onChange={(e) => set('shake', e.target.checked)}
                   className="rounded accent-purple-600"
                 />
                 <span>Shake Mount</span>
@@ -1192,38 +681,44 @@ export default function MobileScreen() {
                 <input
                   type="checkbox"
                   checked={showTimestamp}
-                  onChange={(e) => setShowTimestamp(e.target.checked)}
+                  onChange={(e) => set('showTimestamp', e.target.checked)}
                   className="rounded accent-purple-600"
                 />
                 <span>Timestamp</span>
+              </label>
+              <label className="flex items-center gap-2 text-xs text-[var(--site-fg)]">
+                <input type="checkbox" checked={showToggle} onChange={(event) => set('showToggle', event.target.checked)} className="accent-purple-600" />
+                Interactive toggle
               </label>
             </div>
           </div>
 
           {/* Card 5: Spring Physics & Audio Synthesizer */}
           <div className="p-5 rounded-2xl border border-[var(--site-border)] bg-[var(--site-card-bg)] space-y-4 shadow-sm">
-            <span className="text-xs font-bold uppercase tracking-wider text-blue-400 block border-b border-[var(--site-border)] pb-3">
+            <span className="text-xs font-bold uppercase tracking-wider text-[var(--site-link)] block border-b border-[var(--site-border)] pb-3">
               5. Real Spring Physics &amp; Web Audio Synth
             </span>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <div className="flex items-center justify-between mb-1">
-                  <label className="text-xs font-medium text-[var(--site-muted)]">Web Audio Synthesizer</label>
+                  <span className="text-xs font-medium text-[var(--site-muted)]">Preview sound</span>
                   <button
                     type="button"
-                    onClick={() => setSoundEnabled(!soundEnabled)}
-                    className={`text-[11px] font-semibold ${soundEnabled ? 'text-emerald-400' : 'text-gray-500'}`}
+                    aria-pressed={soundEnabled}
+                    onClick={() => set('soundEnabled', !soundEnabled)}
+                    className={`text-[11px] font-semibold ${soundEnabled ? 'text-[var(--site-positive-text)]' : 'text-gray-500'}`}
                   >
                     {soundEnabled ? 'Active (ON)' : 'Muted (OFF)'}
                   </button>
                 </div>
                 <div className="flex gap-2">
                   <select
+                    aria-label="Sound cue"
                     value={soundCue}
                     disabled={!soundEnabled}
                     onChange={(e) => {
-                      setSoundCue(e.target.value);
+                      set('soundCue', e.target.value);
                       playSynthesizerSound(e.target.value);
                     }}
                     className="w-full px-3 py-2 rounded-xl border border-[var(--site-border)] bg-[var(--site-surface-raised)] text-xs text-[var(--site-fg)] disabled:opacity-50"
@@ -1259,19 +754,24 @@ export default function MobileScreen() {
                     ▶
                   </button>
                 </div>
+                <label className="mt-3 block text-xs text-[var(--site-muted)]">
+                  Sound volume
+                  <input type="range" min="0" max="1" step="0.05" disabled={!soundEnabled} value={soundVolume} onChange={(event) => set('soundVolume', Number(event.target.value))} className="mt-1 block w-full accent-blue-500" />
+                </label>
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-[var(--site-muted)] mb-1">
+                <label htmlFor="playground-duration" className="block text-xs font-medium text-[var(--site-muted)] mb-1">
                   Duration (ms): {duration === 0 ? 'Persistent (0ms)' : `${duration}ms`}
                 </label>
                 <input
+                  id="playground-duration"
                   type="range"
                   min="0"
                   max="10000"
                   step="500"
                   value={duration}
-                  onChange={(e) => setDuration(Number(e.target.value))}
+                  onChange={(e) => set('duration', Number(e.target.value))}
                   className="w-full accent-blue-500 mt-2"
                 />
               </div>
@@ -1282,7 +782,7 @@ export default function MobileScreen() {
                 <input
                   type="checkbox"
                   checked={swipeEnabled}
-                  onChange={(e) => setSwipeEnabled(e.target.checked)}
+                  onChange={(e) => set('swipeEnabled', e.target.checked)}
                   className="rounded accent-blue-600"
                 />
                 <span>1:1 Spring Gesture Swipe</span>
@@ -1294,7 +794,8 @@ export default function MobileScreen() {
                   <button
                     key={p}
                     type="button"
-                    onClick={() => setProgress(p)}
+                    aria-pressed={progress === p}
+                    onClick={() => set('progress', p)}
                     className={`px-2 py-0.5 rounded text-[11px] capitalize ${
                       progress === p ? 'bg-blue-600 text-white font-medium' : 'text-[var(--site-muted)] hover:text-[var(--site-fg)]'
                     }`}
@@ -1313,16 +814,17 @@ export default function MobileScreen() {
             feedbackKind === 'sheet' ||
             feedbackKind === 'bottomSheet') && (
             <div className="p-5 rounded-2xl border border-[var(--site-border)] bg-[var(--site-card-bg)] space-y-4 shadow-sm">
-              <span className="text-xs font-bold uppercase tracking-wider text-amber-400 block border-b border-[var(--site-border)] pb-3">
-                6. Dialog, Prompt &amp; Sheet Configuration
+              <span className="text-xs font-bold uppercase tracking-wider text-[var(--site-warning-text)] block border-b border-[var(--site-border)] pb-3">
+                Dialog, Prompt &amp; Sheet Configuration
               </span>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
-                  <label className="block text-xs font-medium text-[var(--site-muted)] mb-1">Dialog Tone</label>
+                  <label htmlFor="playground-tone" className="block text-xs font-medium text-[var(--site-muted)] mb-1">Dialog Tone</label>
                   <select
-                    value={dialogTone}
-                    onChange={(e) => setDialogTone(e.target.value as 'info' | 'warning' | 'danger')}
+                    id="playground-tone"
+                  value={dialogTone}
+                    onChange={(e) => set('dialogTone', e.target.value as 'info' | 'warning' | 'danger')}
                     className="w-full px-3 py-2 rounded-xl border border-[var(--site-border)] bg-[var(--site-surface-raised)] text-xs text-[var(--site-fg)] focus:outline-none focus:border-amber-500"
                   >
                     <option value="info">info (Standard Notice)</option>
@@ -1332,10 +834,11 @@ export default function MobileScreen() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-[var(--site-muted)] mb-1">Modal Backdrop</label>
+                  <label htmlFor="playground-backdrop" className="block text-xs font-medium text-[var(--site-muted)] mb-1">Modal Backdrop</label>
                   <select
-                    value={backdrop}
-                    onChange={(e) => setBackdrop(e.target.value as 'blur' | 'dim' | 'none')}
+                    id="playground-backdrop"
+                  value={backdrop}
+                    onChange={(e) => set('backdrop', e.target.value as 'blur' | 'dim' | 'none')}
                     className="w-full px-3 py-2 rounded-xl border border-[var(--site-border)] bg-[var(--site-surface-raised)] text-xs text-[var(--site-fg)] focus:outline-none focus:border-amber-500"
                   >
                     <option value="blur">blur (Frosted Glass)</option>
@@ -1346,10 +849,11 @@ export default function MobileScreen() {
 
                 {feedbackKind === 'prompt' && (
                   <div>
-                    <label className="block text-xs font-medium text-[var(--site-muted)] mb-1">Prompt Input Type</label>
+                    <label htmlFor="playground-input-type" className="block text-xs font-medium text-[var(--site-muted)] mb-1">Prompt Input Type</label>
                     <select
-                      value={promptInputType}
-                      onChange={(e) => setPromptInputType(e.target.value as typeof promptInputType)}
+                      id="playground-input-type"
+                  value={promptInputType}
+                      onChange={(e) => set('promptInputType', e.target.value as typeof promptInputType)}
                       className="w-full px-3 py-2 rounded-xl border border-[var(--site-border)] bg-[var(--site-surface-raised)] text-xs text-[var(--site-fg)] focus:outline-none focus:border-amber-500"
                     >
                       <option value="text">text</option>
@@ -1370,7 +874,7 @@ export default function MobileScreen() {
                   <input
                     type="checkbox"
                     checked={draggable}
-                    onChange={(e) => setDraggable(e.target.checked)}
+                    onChange={(e) => set('draggable', e.target.checked)}
                     className="rounded accent-amber-600"
                   />
                   <span>Draggable</span>
@@ -1380,7 +884,7 @@ export default function MobileScreen() {
                   <input
                     type="checkbox"
                     checked={allowOutsideClick}
-                    onChange={(e) => setAllowOutsideClick(e.target.checked)}
+                    onChange={(e) => set('allowOutsideClick', e.target.checked)}
                     className="rounded accent-amber-600"
                   />
                   <span>Outside Click</span>
@@ -1390,7 +894,7 @@ export default function MobileScreen() {
                   <input
                     type="checkbox"
                     checked={allowEscape}
-                    onChange={(e) => setAllowEscape(e.target.checked)}
+                    onChange={(e) => set('allowEscape', e.target.checked)}
                     className="rounded accent-amber-600"
                   />
                   <span>ESC Key</span>
@@ -1400,7 +904,7 @@ export default function MobileScreen() {
                   <input
                     type="checkbox"
                     checked={reverseButtons}
-                    onChange={(e) => setReverseButtons(e.target.checked)}
+                    onChange={(e) => set('reverseButtons', e.target.checked)}
                     className="rounded accent-amber-600"
                   />
                   <span>Reverse Buttons</span>
@@ -1411,11 +915,11 @@ export default function MobileScreen() {
         </div>
 
         {/* RIGHT COLUMN: Interactive Trigger Deck, State Inspector & Code Export (6 cols) */}
-        <div className="lg:col-span-6 space-y-6">
+        <div className="min-w-0 lg:col-span-6 space-y-6">
           {/* Card 1: Interactive Browser Action Station */}
           <div className="p-6 rounded-3xl border border-blue-500/30 bg-gradient-to-br from-blue-600/10 via-[var(--site-card-bg)] to-purple-600/10 shadow-xl space-y-5">
             <div className="flex items-center justify-between border-b border-[var(--site-border)] pb-3">
-              <span className="text-xs font-bold uppercase tracking-wider text-blue-400">
+              <span className="text-xs font-bold uppercase tracking-wider text-[var(--site-link)]">
                 Live Browser Action Station
               </span>
               <span className="text-[11px] text-[var(--site-muted)] font-mono">Real DOM + Audio</span>
@@ -1536,7 +1040,7 @@ export default function MobileScreen() {
               <button
                 type="button"
                 onClick={() => toast.dismissAll()}
-                className="text-xs text-rose-400 hover:text-rose-300 font-semibold transition-colors"
+                className="text-xs text-[var(--site-negative-text)] hover:text-[var(--site-negative-text)] font-semibold transition-colors"
               >
                 Dismiss All Active
               </button>
@@ -1552,25 +1056,25 @@ export default function MobileScreen() {
               <span className="px-2.5 py-1 rounded-lg bg-[var(--site-surface)] border border-[var(--site-border)] text-[var(--site-fg)]">
                 kind: <strong>{feedbackKind}</strong>
               </span>
-              <span className="px-2.5 py-1 rounded-lg bg-[var(--site-surface)] border border-[var(--site-border)] text-blue-400">
+              <span className="px-2.5 py-1 rounded-lg bg-[var(--site-surface)] border border-[var(--site-border)] text-[var(--site-link)]">
                 theme: <strong>{theme}</strong>
               </span>
-              <span className="px-2.5 py-1 rounded-lg bg-[var(--site-surface)] border border-[var(--site-border)] text-purple-400">
+              <span className="px-2.5 py-1 rounded-lg bg-[var(--site-surface)] border border-[var(--site-border)] text-[var(--site-purple-text)]">
                 pos: <strong>{position}</strong>
               </span>
-              <span className="px-2.5 py-1 rounded-lg bg-[var(--site-surface)] border border-[var(--site-border)] text-emerald-400">
+              <span className="px-2.5 py-1 rounded-lg bg-[var(--site-surface)] border border-[var(--site-border)] text-[var(--site-positive-text)]">
                 sound: <strong>{soundEnabled ? soundCue : 'off'}</strong>
               </span>
-              <span className="px-2.5 py-1 rounded-lg bg-[var(--site-surface)] border border-[var(--site-border)] text-amber-400">
+              <span className="px-2.5 py-1 rounded-lg bg-[var(--site-surface)] border border-[var(--site-border)] text-[var(--site-warning-text)]">
                 physics: <strong>{swipeEnabled ? '1:1 Spring (2D Fling)' : 'Static'}</strong>
               </span>
               {character !== 'none' && (
-                <span className="px-2.5 py-1 rounded-lg bg-[var(--site-surface)] border border-purple-500/40 text-purple-400">
+                <span className="px-2.5 py-1 rounded-lg bg-[var(--site-surface)] border border-purple-500/40 text-[var(--site-purple-text)]">
                   robot: <strong>{character}</strong>
                 </span>
               )}
               {island && (
-                <span className="px-2.5 py-1 rounded-lg bg-[var(--site-surface)] border border-blue-500/40 text-blue-400">
+                <span className="px-2.5 py-1 rounded-lg bg-[var(--site-surface)] border border-blue-500/40 text-[var(--site-link)]">
                   island: <strong>active</strong>
                 </span>
               )}
@@ -1600,11 +1104,12 @@ export default function MobileScreen() {
                   { id: 'angular', label: 'Angular' },
                   { id: 'svelte', label: 'Svelte' },
                   { id: 'electron', label: 'Electron' },
-                  { id: 'native', label: 'Native' },
+                  { id: 'native', label: 'React Native' },
                 ].map((tab) => (
                   <button
                     key={tab.id}
                     type="button"
+                    aria-pressed={activeCodeTab === tab.id}
                     onClick={() => setActiveCodeTab(tab.id as FrameworkTab)}
                     className={`px-2.5 py-1 rounded-lg text-xs font-medium transition-all ${
                       activeCodeTab === tab.id
@@ -1618,8 +1123,10 @@ export default function MobileScreen() {
               </div>
             </div>
 
-            <CodeSnippet
-              code={getGeneratedSnippet()}
+            {generatedSnippet === null ? (
+              <p className="p-4 text-sm text-[var(--site-muted)]">React Native snippets are available for toast and promise feedback. Select either one to generate native code.</p>
+            ) : <CodeSnippet
+              code={generatedSnippet}
               language={
                 activeCodeTab === 'vue' || activeCodeTab === 'nuxt' || activeCodeTab === 'svelte'
                   ? 'html'
@@ -1642,7 +1149,7 @@ export default function MobileScreen() {
                               ? 'Screen.tsx'
                               : 'main.ts'
               }
-            />
+            />}
           </div>
         </div>
       </div>

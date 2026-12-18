@@ -555,7 +555,7 @@ export default function FeaturesPage() {
       group: 'Theming & Engine',
       title: 'Zero Dependencies & WCAG 2.2 AA Compliance',
       description: 'Strict 0 runtime dependencies in published bundle. < 6 KB gzip core + toast. 100% passed contrast checks & focus traps.',
-      docUrl: '/docs/theming/accessibility',
+      docUrl: '/docs/accessibility/principles',
       snippet: `// Zero runtime dependencies. Runs in plain Node, SSR, and browsers.\nimport { ui } from 'toastory';`,
       actionLabel: 'Run A11y Notification',
       onTrigger: () => {
@@ -582,12 +582,12 @@ export default function FeaturesPage() {
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-12 sm:py-20 text-left transition-colors">
       {/* Header Banner */}
       <div className="max-w-3xl mb-10">
-        <span className="text-xs font-semibold text-blue-500 uppercase tracking-wider">Complete Feature Catalogue</span>
+        <span className="text-xs font-semibold text-[var(--site-link)] uppercase tracking-wider">Complete Feature Catalogue</span>
         <h1 className="text-3xl sm:text-5xl font-extrabold text-[var(--site-fg)] tracking-tight mt-1 mb-4">
           Every Feature. Zero Dependencies.
         </h1>
         <p className="text-base sm:text-lg text-[var(--site-muted)] leading-relaxed">
-          Comprehensive listing of every feature shipping in the <code className="text-blue-500 font-mono">toastory</code> npm package. Every item includes runnable browser demos, TypeScript syntax snippets, and direct links to full documentation.
+          Comprehensive listing of every feature shipping in the <code className="text-[var(--site-link)] font-mono">toastory</code> npm package. Every item includes runnable browser demos, TypeScript syntax snippets, and direct links to full documentation.
         </p>
       </div>
 
@@ -648,14 +648,14 @@ export default function FeaturesPage() {
             <div>
               <div className="flex items-start justify-between gap-4 mb-2">
                 <div>
-                  <span className="text-[10px] font-semibold tracking-wider text-blue-500 uppercase">
+                  <span className="text-[10px] font-semibold tracking-wider text-[var(--site-link)] uppercase">
                     {item.group}
                   </span>
                   <h3 className="text-lg font-bold text-[var(--site-fg)] mt-0.5">{item.title}</h3>
                 </div>
                 <Link
                   href={item.docUrl}
-                  className="text-xs text-blue-500 hover:underline flex-none font-medium"
+                  className="text-xs text-[var(--site-link)] hover:underline flex-none font-medium"
                 >
                   Docs →
                 </Link>
@@ -689,7 +689,7 @@ export default function FeaturesPage() {
               setSearchQuery('');
               setSelectedGroup('All');
             }}
-            className="mt-3 text-xs text-blue-500 hover:underline font-medium"
+            className="mt-3 text-xs text-[var(--site-link)] hover:underline font-medium"
           >
             Clear filters
           </button>

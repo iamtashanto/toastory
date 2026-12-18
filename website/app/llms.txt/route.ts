@@ -1,10 +1,24 @@
+import { siteUrl, toastoryVersion } from '@/lib/release';
 import { DOC_NAVIGATION } from '@/lib/docs/docs-data';
 
-export async function GET() {
-  let output = `# toastory — AI Assistant Summary (llms.txt)
-> Complete UI feedback toolkit for modern web and mobile: toasts, dialogs, bottom sheets, and loading overlays with an Apple-style frosted glass aesthetic. Zero runtime dependencies.
+export const dynamic = 'force-static';
 
-- [Packages and integration guides](https://toastory.tashanto.com/packages)
+export async function GET() {
+  let output = `# Toastory
+> Open-source UI feedback toolkit for toast notifications, confirmations, prompts, sheets, and loading indicators. The JavaScript core has zero runtime dependencies.
+
+JavaScript package version: ${toastoryVersion}. License: MIT.
+
+- [Source repository](https://github.com/iamtashanto/toastory)
+- [npm registry](https://www.npmjs.com/package/toastory)
+- [Packages and platform quickstarts](${siteUrl}/packages)
+- [JavaScript quickstart](${siteUrl}/docs/getting-started/quickstart)
+- [Live web playground](${siteUrl}/playground)
+- [Theme gallery](${siteUrl}/themes)
+- [Release notes](${siteUrl}/changelog)
+- [Full reference in Markdown](${siteUrl}/llms-full.txt)
+
+The web API provides toasts, dialogs, sheets, and overlays. The React Native entry point provides native toast notifications. Flutter, Laravel, and Django use their own packages and installation instructions.
 
 ## Key APIs
 - \`import { ui, toast } from 'toastory'\`
@@ -25,7 +39,7 @@ export async function GET() {
   DOC_NAVIGATION.forEach((sec) => {
     output += `\n### ${sec.title}\n`;
     sec.items.forEach((it) => {
-      output += `- [${it.title}](https://toastory.tashanto.com/docs/${it.slug}): ${it.summary}\n`;
+      output += `- [${it.title}](${siteUrl}/docs/${it.slug}): ${it.summary}\n`;
     });
   });
 

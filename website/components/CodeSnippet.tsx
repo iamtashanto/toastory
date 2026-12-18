@@ -9,15 +9,15 @@ interface CodeSnippetProps {
 }
 
 export function CodeSnippet({ code, language = 'typescript', filename }: CodeSnippetProps) {
-  const [copied, setCopied] = useState(false);
+  const [copyStatus, setCopyStatus] = useState<'idle' | 'copied' | 'failed'>('idle');
+  const copied = copyStatus === 'copied';
 
   const handleCopy = async () => {
     try {
       await navigator.clipboard.writeText(code);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
+      setCopyStatus('copied');
     } catch {
-      // fallback
+      setCopyStatus('failed');
     }
   };
 
@@ -72,7 +72,10 @@ export function CodeSnippet({ code, language = 'typescript', filename }: CodeSni
         </button>
       )}
 
-      <pre className="p-4 text-xs sm:text-sm font-mono overflow-x-auto text-[var(--site-fg)] leading-relaxed">
+      <p role="status" className={copyStatus === 'failed' ? 'px-4 pt-2 text-xs text-[var(--site-muted)]' : 'sr-only'}>
+        {copyStatus === 'failed' ? 'Clipboard unavailable. Select and copy the code below.' : copied ? 'Code copied.' : ''}
+      </p>
+      <pre tabIndex={0} className="p-4 text-xs sm:text-sm font-mono overflow-x-auto text-[var(--site-fg)] leading-relaxed">
         <code>{code}</code>
       </pre>
     </div>

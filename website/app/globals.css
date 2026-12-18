@@ -1,5 +1,4 @@
 @import "tailwindcss";
-@variant dark (&:where(.dark, .dark *, [data-theme="dark"], [data-theme="dark"] *));
 
 @import "toastory/themes/ios-glass.css";
 @import "toastory/themes/liquid-glass.css";
@@ -23,6 +22,8 @@
 @import "toastory/themes/pastel.css";
 @import "toastory/themes/dialogs.css";
 
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
 :root {
   --site-bg: #0b0c12;
   --site-surface: rgba(20, 22, 34, 0.72);
@@ -33,6 +34,11 @@
   --site-border-subtle: rgba(255, 255, 255, 0.06);
   --site-fg: #f4f4f7;
   --site-muted: #9496a8;
+  --site-link: #93c5fd;
+  --site-positive-text: #6ee7b7;
+  --site-warning-text: #fcd34d;
+  --site-negative-text: #fda4af;
+  --site-purple-text: #e9d5ff;
   --site-accent: #3b82f6;
   --site-accent-glow: rgba(59, 130, 246, 0.35);
   --site-success: #10b981;
@@ -54,6 +60,11 @@
   --site-border-subtle: rgba(15, 23, 42, 0.06);
   --site-fg: #0f172a;
   --site-muted: #475569;
+  --site-link: #1e40af;
+  --site-positive-text: #065f46;
+  --site-warning-text: #92400e;
+  --site-negative-text: #9f1239;
+  --site-purple-text: #581c87;
   --site-accent: #2563eb;
   --site-accent-glow: rgba(37, 99, 235, 0.25);
   --site-success: #059669;

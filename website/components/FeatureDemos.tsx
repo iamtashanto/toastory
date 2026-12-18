@@ -173,7 +173,7 @@ export function FeatureDemos() {
       {/* 1. Toasts Feature Section */}
       <section className="space-y-6">
         <div className="border-b border-[var(--site-border)] pb-4">
-          <span className="text-xs font-semibold text-blue-500 uppercase tracking-wider">Feature 01</span>
+          <span className="text-xs font-semibold text-[var(--site-link)] uppercase tracking-wider">Toasts and dialogs</span>
           <h3 className="text-2xl sm:text-3xl font-bold text-[var(--site-fg)] mt-1">
             Toasts: Types, Promises, Actions & Stacking
           </h3>
@@ -225,7 +225,7 @@ export function FeatureDemos() {
             <button
               type="button"
               onClick={demoPromise}
-              className="w-full py-2.5 px-4 rounded-xl bg-blue-500/10 border border-blue-500/30 hover:bg-blue-500/20 text-blue-700 dark:text-blue-300 font-medium text-xs transition-colors shadow-sm"
+              className="w-full py-2.5 px-4 rounded-xl bg-blue-500/10 border border-blue-500/30 hover:bg-blue-500/20 text-blue-700 text-[var(--site-link)] font-medium text-xs transition-colors shadow-sm"
             >
               Trigger Promise Toast ↵
             </button>
@@ -253,7 +253,7 @@ export function FeatureDemos() {
       <section className="space-y-6">
         <div className="border-b border-[var(--site-border)] pb-4 flex flex-wrap items-end justify-between gap-4">
           <div>
-            <span className="text-xs font-semibold text-purple-500 uppercase tracking-wider">New in v0.3.1</span>
+            <span className="text-xs font-semibold text-[var(--site-purple-text)] uppercase tracking-wider">Dynamic Island</span>
             <h3 className="text-2xl sm:text-3xl font-bold text-[var(--site-fg)] mt-1">
               Spring Physics, Dynamic Island &amp; 10 Animated Robot Mascots
             </h3>
@@ -268,7 +268,7 @@ export function FeatureDemos() {
             <div>
               <div className="flex items-center justify-between mb-1">
                 <span className="text-base font-semibold text-[var(--site-fg)]">Dynamic Island &amp; HUD</span>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-mono bg-purple-500/15 text-purple-400">island: true</span>
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-mono bg-purple-500/15 text-[var(--site-purple-text)]">island: true</span>
               </div>
               <p className="text-xs text-[var(--site-muted)] mb-4">
                 Morphs from a compact top-center capsule into an interactive call, media, or live activity island.
@@ -285,7 +285,7 @@ export function FeatureDemos() {
                     position: 'top-center',
                   });
                 }}
-                className="py-2.5 px-3 rounded-xl bg-purple-500/10 border border-purple-500/30 hover:bg-purple-500/20 text-purple-700 dark:text-purple-300 font-medium text-xs transition-colors"
+                className="py-2.5 px-3 rounded-xl bg-purple-500/10 border border-purple-500/30 hover:bg-purple-500/20 text-purple-700 text-[var(--site-purple-text)] font-medium text-xs transition-colors"
               >
                 Dynamic Island ↵
               </button>
@@ -310,7 +310,7 @@ export function FeatureDemos() {
             <div>
               <div className="flex items-center justify-between mb-1">
                 <span className="text-base font-semibold text-[var(--site-fg)]">10 SVG Robot Mascots</span>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-mono bg-blue-500/15 text-blue-400">character</span>
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-mono bg-blue-500/15 text-[var(--site-link)]">character</span>
               </div>
               <p className="text-xs text-[var(--site-muted)] mb-3">
                 Click any robot variant to spawn an animated SVG mascot notification:
@@ -341,7 +341,7 @@ export function FeatureDemos() {
             <div>
               <div className="flex items-center justify-between mb-1">
                 <span className="text-base font-semibold text-[var(--site-fg)]">Discard Text, Switch &amp; RN API</span>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-mono bg-emerald-500/15 text-emerald-400">discardText</span>
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-mono bg-emerald-500/15 text-[var(--site-positive-text)]">discardText</span>
               </div>
               <p className="text-xs text-[var(--site-muted)] mb-4">
                 Customize close/discard labels (`discardText`, `discardIcon`), inline switches (`toggle`), and `Toast.show` compatibility.
@@ -360,7 +360,7 @@ export function FeatureDemos() {
                     timestamp: new Date(),
                   });
                 }}
-                className="py-2.5 px-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 hover:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 font-medium text-xs transition-colors"
+                className="py-2.5 px-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 hover:bg-emerald-500/20 text-emerald-700 text-[var(--site-positive-text)] font-medium text-xs transition-colors"
               >
                 Custom Discard ↵
               </button>
@@ -387,7 +387,7 @@ export function FeatureDemos() {
       {/* 2. Dialogs & Prompts Feature Section */}
       <section className="space-y-6">
         <div className="border-b border-[var(--site-border)] pb-4">
-          <span className="text-xs font-semibold text-purple-500 uppercase tracking-wider">Feature 02</span>
+          <span className="text-xs font-semibold text-[var(--site-purple-text)] uppercase tracking-wider">Theme customization</span>
           <h3 className="text-2xl sm:text-3xl font-bold text-[var(--site-fg)] mt-1">
             Dialogs: Confirm, Prompts, OTP & Steps
           </h3>
@@ -407,7 +407,7 @@ export function FeatureDemos() {
             <button
               type="button"
               onClick={demoConfirmDanger}
-              className="w-full py-2.5 px-4 rounded-xl bg-rose-500/10 border border-rose-500/30 hover:bg-rose-500/20 text-rose-700 dark:text-rose-300 font-medium text-xs transition-colors"
+              className="w-full py-2.5 px-4 rounded-xl bg-rose-500/10 border border-rose-500/30 hover:bg-rose-500/20 text-rose-700 text-[var(--site-negative-text)] font-medium text-xs transition-colors"
             >
               Confirm Destructive Action ↵
             </button>
@@ -423,7 +423,7 @@ export function FeatureDemos() {
             <button
               type="button"
               onClick={demoTypeToConfirm}
-              className="w-full py-2.5 px-4 rounded-xl bg-amber-500/10 border border-amber-500/30 hover:bg-amber-500/20 text-amber-800 dark:text-amber-300 font-medium text-xs transition-colors"
+              className="w-full py-2.5 px-4 rounded-xl bg-amber-500/10 border border-amber-500/30 hover:bg-amber-500/20 text-amber-800 text-[var(--site-warning-text)] font-medium text-xs transition-colors"
             >
               Type-to-Confirm Modal ↵
             </button>
@@ -439,7 +439,7 @@ export function FeatureDemos() {
             <button
               type="button"
               onClick={demoOtpDialog}
-              className="w-full py-2.5 px-4 rounded-xl bg-purple-500/10 border border-purple-500/30 hover:bg-purple-500/20 text-purple-700 dark:text-purple-300 font-medium text-xs transition-colors"
+              className="w-full py-2.5 px-4 rounded-xl bg-purple-500/10 border border-purple-500/30 hover:bg-purple-500/20 text-purple-700 text-[var(--site-purple-text)] font-medium text-xs transition-colors"
             >
               Launch OTP Dialog ↵
             </button>
@@ -507,7 +507,7 @@ export function FeatureDemos() {
       {/* 3. Live Token Customiser */}
       <section className="space-y-6">
         <div className="border-b border-[var(--site-border)] pb-4">
-          <span className="text-xs font-semibold text-emerald-500 uppercase tracking-wider">Feature 03</span>
+          <span className="text-xs font-semibold text-[var(--site-positive-text)] uppercase tracking-wider">Accessibility</span>
           <h3 className="text-2xl sm:text-3xl font-bold text-[var(--site-fg)] mt-1">
             Live Design Token Customiser
           </h3>
@@ -519,13 +519,14 @@ export function FeatureDemos() {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
           <div className="p-6 rounded-2xl border border-[var(--site-border)] bg-[var(--site-card-bg)] space-y-6 shadow-sm">
             <div>
-              <label className="flex items-center justify-between text-sm font-medium text-[var(--site-fg)] mb-2">
+              <label htmlFor="demo-accent" className="flex items-center justify-between text-sm font-medium text-[var(--site-fg)] mb-2">
                 <span>Accent Color (`--gk-accent`)</span>
                 <span className="font-mono text-xs text-[var(--site-muted)]">{customAccent}</span>
               </label>
               <div className="flex items-center gap-3">
                 <input
-                  type="color"
+                  id="demo-accent"
+                type="color"
                   value={customAccent}
                   onChange={(e) => setCustomAccent(e.target.value)}
                   className="w-10 h-10 rounded-lg cursor-pointer bg-transparent border-0"
@@ -546,13 +547,14 @@ export function FeatureDemos() {
             </div>
 
             <div>
-              <label className="flex items-center justify-between text-sm font-medium text-[var(--site-fg)] mb-2">
+              <label htmlFor="demo-radius" className="flex items-center justify-between text-sm font-medium text-[var(--site-fg)] mb-2">
                 <span>Corner Radius (`--gk-radius`)</span>
                 <span className="font-mono text-xs text-[var(--site-muted)]">{customRadius}px</span>
               </label>
               <input
                 type="range"
                 min="0"
+                id="demo-radius"
                 max="36"
                 value={customRadius}
                 onChange={(e) => setCustomRadius(Number(e.target.value))}
@@ -561,13 +563,14 @@ export function FeatureDemos() {
             </div>
 
             <div>
-              <label className="flex items-center justify-between text-sm font-medium text-[var(--site-fg)] mb-2">
+              <label htmlFor="demo-blur" className="flex items-center justify-between text-sm font-medium text-[var(--site-fg)] mb-2">
                 <span>Backdrop Blur (`--gk-blur`)</span>
                 <span className="font-mono text-xs text-[var(--site-muted)]">{customBlur}px</span>
               </label>
               <input
                 type="range"
                 min="0"
+                id="demo-blur"
                 max="40"
                 value={customBlur}
                 onChange={(e) => setCustomBlur(Number(e.target.value))}
@@ -597,7 +600,7 @@ export function FeatureDemos() {
       <section className="grid grid-cols-1 md:grid-cols-2 gap-8">
         <div className="p-6 rounded-2xl border border-[var(--site-border)] bg-[var(--site-card-bg)] space-y-4 shadow-sm">
           <div className="flex items-center gap-2">
-            <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30">
+            <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-emerald-500/20 text-[var(--site-positive-text)] border border-emerald-500/30">
               WCAG 2.2 AA
             </span>
             <h4 className="text-lg font-bold text-[var(--site-fg)]">Accessibility & Live Regions</h4>
@@ -624,7 +627,7 @@ export function FeatureDemos() {
                   toast.success('Full motion animations restored.');
                 }
               }}
-              className="text-blue-500 hover:underline font-medium"
+              className="text-[var(--site-link)] hover:underline font-medium"
             >
               {reducedMotionActive ? 'Restore Animations' : 'Toggle Simulation'}
             </button>
@@ -636,7 +639,7 @@ export function FeatureDemos() {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2">
               <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-indigo-500/20 text-indigo-600 dark:text-indigo-400 border border-indigo-500/30">
-                Updated in v0.3.1
+                Keyboard controls
               </span>
               <h4 className="text-lg font-bold text-[var(--site-fg)]">7 Screen Placements &amp; 14 Web Audio Synthesizer Cues</h4>
             </div>
@@ -685,7 +688,7 @@ export function FeatureDemos() {
                         sound: cue,
                       });
                     }}
-                    className="px-2.5 py-1 rounded-lg text-xs font-medium bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20 hover:bg-blue-500/20 transition-all active:scale-95"
+                    className="px-2.5 py-1 rounded-lg text-xs font-medium bg-blue-500/10 text-[var(--site-link)] border border-blue-500/20 hover:bg-blue-500/20 transition-all active:scale-95"
                   >
                     {cue} ♫
                   </button>
@@ -697,7 +700,7 @@ export function FeatureDemos() {
 
         <div className="p-6 rounded-2xl border border-[var(--site-border)] bg-[var(--site-card-bg)] space-y-4 shadow-sm">
           <div className="flex items-center gap-2">
-            <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-blue-500/20 text-blue-600 dark:text-blue-400 border border-blue-500/30">
+            <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-blue-500/20 text-[var(--site-link)] border border-blue-500/30">
               Verifiable Benchmarks
             </span>
             <h4 className="text-lg font-bold text-[var(--site-fg)]">Ultra-lightweight Size Budget</h4>
@@ -706,7 +709,7 @@ export function FeatureDemos() {
             <div>
               <div className="flex justify-between text-xs mb-1">
                 <span className="text-[var(--site-fg)] font-medium">Core + Toast + 1 Theme</span>
-                <span className="font-mono text-emerald-600 dark:text-emerald-400 font-semibold">5.20 KB (budget &lt; 6.00 KB)</span>
+                <span className="font-mono text-[var(--site-positive-text)] font-semibold">5.20 KB (budget &lt; 6.00 KB)</span>
               </div>
               <div className="w-full h-2 rounded-full bg-slate-200 dark:bg-white/10 overflow-hidden">
                 <div className="h-full bg-emerald-500 rounded-full" style={{ width: '86%' }} />
@@ -716,7 +719,7 @@ export function FeatureDemos() {
             <div>
               <div className="flex justify-between text-xs mb-1">
                 <span className="text-[var(--site-fg)] font-medium">Full Web Bundle (All Dialogs)</span>
-                <span className="font-mono text-blue-600 dark:text-blue-400 font-semibold">14.10 KB (budget &lt; 22.00 KB)</span>
+                <span className="font-mono text-[var(--site-link)] font-semibold">14.10 KB (budget &lt; 22.00 KB)</span>
               </div>
               <div className="w-full h-2 rounded-full bg-slate-200 dark:bg-white/10 overflow-hidden">
                 <div className="h-full bg-blue-500 rounded-full" style={{ width: '64%' }} />
@@ -726,7 +729,7 @@ export function FeatureDemos() {
             <div>
               <div className="flex justify-between text-xs mb-1">
                 <span className="text-[var(--site-fg)] font-medium">Runtime Dependencies</span>
-                <span className="font-mono text-purple-600 dark:text-purple-400 font-semibold">0 Bytes (Zero Dependencies)</span>
+                <span className="font-mono text-[var(--site-purple-text)] font-semibold">0 Bytes (Zero Dependencies)</span>
               </div>
               <div className="w-full h-2 rounded-full bg-slate-200 dark:bg-white/10 overflow-hidden">
                 <div className="h-full bg-purple-500 rounded-full" style={{ width: '0%' }} />

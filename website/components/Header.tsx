@@ -9,20 +9,22 @@ import { SearchModal } from './SearchModal';
 
 function subscribeToTheme(callback: () => void) {
   if (typeof window === 'undefined') return () => {};
+  const preferred = window.matchMedia('(prefers-color-scheme: dark)');
+  preferred.addEventListener('change', callback);
   window.addEventListener('storage', callback);
-  const observer = new MutationObserver(callback);
-  observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  window.addEventListener('toastory-theme-change', callback);
   return () => {
     window.removeEventListener('storage', callback);
-    observer.disconnect();
+    preferred.removeEventListener('change', callback);
+    window.removeEventListener('toastory-theme-change', callback);
   };
 }
 
 function getThemeSnapshot(): 'dark' | 'light' {
   if (typeof window === 'undefined') return 'dark';
   const saved = localStorage.getItem('toastory-theme');
-  const docMode = document.documentElement.getAttribute('data-theme') as 'dark' | 'light' | null;
-  return (saved === 'light' || saved === 'dark' ? saved : docMode) || 'dark';
+  if (saved === 'light' || saved === 'dark') return saved;
+  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
 }
 
 function getThemeServerSnapshot(): 'dark' | 'light' {
@@ -36,20 +38,23 @@ export function Header() {
   const pathname = usePathname();
 
   useEffect(() => {
-    ui.configure({ mode: themeMode });
-    document.documentElement.setAttribute('data-theme', themeMode);
-    document.documentElement.classList.remove('light', 'dark');
-    document.documentElement.classList.add(themeMode);
+    const mode = getThemeSnapshot();
+    ui.configure({ mode });
+    document.documentElement.dataset.theme = mode;
+    document.documentElement.classList.toggle('light', mode === 'light');
+    document.documentElement.classList.toggle('dark', mode === 'dark');
   }, [themeMode]);
 
   useEffect(() => {
-    // Keyboard shortcut to open search modal
-    function handleKeyDown(e: KeyboardEvent) {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
-        e.preventDefault();
-        setIsSearchOpen(true);
-      } else if (e.key === '/' && document.activeElement?.tagName !== 'INPUT' && document.activeElement?.tagName !== 'TEXTAREA') {
-        e.preventDefault();
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.isComposing || event.defaultPrevented) return;
+      const target = event.target;
+      const editing = target instanceof HTMLElement && (target.matches('input, textarea, select') || target.isContentEditable);
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        setIsSearchOpen((open) => !open);
+      } else if (event.key === '/' && !editing) {
+        event.preventDefault();
         setIsSearchOpen(true);
       }
     }
@@ -60,15 +65,7 @@ export function Header() {
   const toggleTheme = () => {
     const next = themeMode === 'dark' ? 'light' : 'dark';
     localStorage.setItem('toastory-theme', next);
-    document.documentElement.setAttribute('data-theme', next);
-    if (next === 'light') {
-      document.documentElement.classList.remove('dark');
-      document.documentElement.classList.add('light');
-    } else {
-      document.documentElement.classList.remove('light');
-      document.documentElement.classList.add('dark');
-    }
-    ui.configure({ mode: next });
+    window.dispatchEvent(new Event('toastory-theme-change'));
   };
 
   const navLinks = [
@@ -98,7 +95,7 @@ export function Header() {
 
             <Link
               href="/changelog"
-              className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-blue-500/10 text-blue-500 border border-blue-500/20 hover:bg-blue-500/20 transition-colors"
+              className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-blue-500/10 text-[var(--site-link)] border border-blue-500/20 hover:bg-blue-500/20 transition-colors"
             >
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" aria-hidden="true" />
               v{toastoryVersion}
@@ -114,7 +111,7 @@ export function Header() {
                   key={link.href}
                   href={link.href}
                   className={`text-sm font-medium transition-colors ${
-                    isActive ? 'text-blue-500 font-semibold' : 'text-[var(--site-muted)] hover:text-[var(--site-fg)]'
+                    isActive ? 'text-[var(--site-link)] font-semibold' : 'text-[var(--site-muted)] hover:text-[var(--site-fg)]'
                   }`}
                 >
                   {link.label}
@@ -130,15 +127,13 @@ export function Header() {
               type="button"
               onClick={() => setIsSearchOpen(true)}
               className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[var(--site-surface-raised)] border border-[var(--site-border)] text-[var(--site-muted)] hover:text-[var(--site-fg)] hover:bg-[var(--site-surface)] transition-colors text-sm"
-              aria-label="Open documentation search"
+              aria-label="Search"
+              aria-haspopup="dialog"
             >
               <svg className="w-4 h-4 text-[var(--site-muted)]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
               </svg>
               <span className="hidden sm:inline text-xs text-[var(--site-muted)]">Search</span>
-              <kbd className="hidden lg:inline-flex items-center px-1.5 py-0.5 text-[10px] text-[var(--site-muted)] bg-[var(--site-surface)] border border-[var(--site-border)] rounded">
-                ⌘K
-              </kbd>
             </button>
 
             {/* Dark / Light Toggle */}
@@ -154,7 +149,7 @@ export function Header() {
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
                 </svg>
               ) : (
-                <svg className="w-4 h-4 text-blue-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <svg className="w-4 h-4 text-[var(--site-link)]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
                 </svg>
               )}
@@ -165,10 +160,10 @@ export function Header() {
               href="https://www.supportkori.com/iamtashanto"
               target="_blank"
               rel="noopener noreferrer"
-              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-500/10 text-rose-400 border border-rose-500/20 hover:bg-rose-500/20 hover:border-rose-500/40 transition-all shadow-sm group"
+              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-500/10 text-[var(--site-negative-text)] border border-rose-500/20 hover:bg-rose-500/20 hover:border-rose-500/40 transition-all shadow-sm group"
               title="Support the creator on SupportKori"
             >
-              <svg className="w-3.5 h-3.5 text-rose-400 group-hover:scale-110 transition-transform" fill="currentColor" viewBox="0 0 24 24">
+              <svg className="w-3.5 h-3.5 text-[var(--site-negative-text)] group-hover:scale-110 transition-transform" fill="currentColor" viewBox="0 0 24 24">
                 <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
               </svg>
               <span>Support</span>
@@ -193,6 +188,7 @@ export function Header() {
               onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
               className="md:hidden p-2 rounded-lg text-[var(--site-muted)] hover:text-[var(--site-fg)] hover:bg-[var(--site-surface-raised)]"
               aria-label="Toggle mobile menu"
+              aria-expanded={isMobileMenuOpen}
             >
               <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 {isMobileMenuOpen ? (
@@ -224,7 +220,7 @@ export function Header() {
                 href="https://www.supportkori.com/iamtashanto"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-rose-400 font-medium hover:underline flex items-center gap-1"
+                className="text-[var(--site-negative-text)] font-medium hover:underline flex items-center gap-1"
               >
                 <span>Support</span> ♥
               </a>
@@ -237,7 +233,7 @@ export function Header() {
       </header>
 
       {/* Global Search Dialog Modal */}
-      <SearchModal isOpen={isSearchOpen} onClose={() => setIsSearchOpen(false)} />
+      {isSearchOpen && <SearchModal onClose={() => setIsSearchOpen(false)} />}
     </>
   );
 }

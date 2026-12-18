@@ -1,4 +1,7 @@
+import { staticMetadata } from '@/lib/site-metadata';
 import React from 'react';
+
+export const metadata = staticMetadata('/roadmap');
 
 export default function RoadmapPage() {
   const roadmapItems = [
@@ -37,7 +40,7 @@ export default function RoadmapPage() {
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 py-12 sm:py-20 text-left">
       <div className="border-b border-[var(--site-border)] pb-6 mb-12">
-        <span className="text-xs font-semibold text-blue-500 uppercase tracking-wider">Future Vision</span>
+        <span className="text-xs font-semibold text-[var(--site-link)] uppercase tracking-wider">Future Vision</span>
         <h1 className="text-3xl sm:text-5xl font-extrabold text-[var(--site-fg)] tracking-tight mt-1 mb-4">
           Public Roadmap
         </h1>
@@ -54,9 +57,9 @@ export default function RoadmapPage() {
               <span
                 className={`px-3 py-1 rounded-full text-xs font-semibold ${
                   milestone.status === 'Completed'
-                    ? 'bg-emerald-500/15 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400'
+                    ? 'bg-emerald-500/15 border border-emerald-500/30 text-[var(--site-positive-text)]'
                     : milestone.status === 'In Progress'
-                    ? 'bg-blue-500/15 border border-blue-500/30 text-blue-600 dark:text-blue-400'
+                    ? 'bg-blue-500/15 border border-blue-500/30 text-[var(--site-link)]'
                     : 'bg-[var(--site-surface)] text-[var(--site-muted)]'
                 }`}
               >
@@ -67,7 +70,7 @@ export default function RoadmapPage() {
             <ul className="space-y-2 text-sm text-[var(--site-muted)]">
               {milestone.items.map((it, i) => (
                 <li key={i} className="flex items-center gap-2">
-                  <span className="text-blue-500">▸</span>
+                  <span className="text-[var(--site-link)]">▸</span>
                   <span>{it}</span>
                 </li>
               ))}

@@ -10,6 +10,8 @@ export function ToastoryHost(props: ToasterProps) {
 }
 `;
 
+export const dynamic = 'force-static';
+
 export function GET() {
   return Response.json({
     $schema: 'https://ui.shadcn.com/schema/registry-item.json',

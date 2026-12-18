@@ -1,5 +1,4 @@
-'use client';
-
+import { softwareSchema, staticMetadata } from '@/lib/site-metadata';
 import React from 'react';
 import Link from 'next/link';
 import { toastoryVersion } from '@/lib/release';
@@ -8,39 +7,33 @@ import { FrameworkQuickstart } from '@/components/FrameworkQuickstart';
 import { FeatureDemos } from '@/components/FeatureDemos';
 import { ComparisonTable } from '@/components/ComparisonTable';
 
+export const metadata = staticMetadata('/');
+
 export default function HomePage() {
   return (
     <div className="relative overflow-hidden">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(softwareSchema).replace(/</g, '\\u003c') }} />
       {/* Background radial glows */}
       <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-7xl h-[600px] pointer-events-none -z-10">
         <div className="absolute top-10 left-1/4 w-96 h-96 bg-blue-600/15 rounded-full blur-[120px]" />
         <div className="absolute top-20 right-1/4 w-96 h-96 bg-purple-600/15 rounded-full blur-[140px]" />
       </div>
 
-      <main id="main-content" className="max-w-7xl mx-auto px-4 sm:px-6 pt-12 sm:pt-20 pb-24">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-12 sm:pt-20 pb-24">
         {/* 1. HERO SECTION */}
         <div className="text-center max-w-4xl mx-auto space-y-6">
-          {/* Badge row */}
-          <div className="inline-flex flex-wrap items-center justify-center gap-2 px-4 py-1.5 rounded-full bg-[var(--site-surface-raised)] border border-[var(--site-border)] text-xs text-[var(--site-muted)] shadow-sm backdrop-blur-md">
-            <span className="flex h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-            <span className="font-semibold text-[var(--site-fg)]">toastory v{toastoryVersion}</span>
-            <span className="text-[var(--site-muted)]">•</span>
-            <span className="text-purple-500 font-medium">Real Spring Physics &amp; Dynamic Island</span>
-            <span className="text-[var(--site-muted)]">•</span>
-            <span>Zero Dependencies</span>
-            <span className="text-[var(--site-muted)]">•</span>
-            <span className="text-blue-500 font-mono font-semibold">&lt; 6 KB gzip</span>
-          </div>
+          <Link href="/changelog" className="inline-block text-sm font-medium text-[var(--site-muted)] underline underline-offset-4">
+            Toastory {toastoryVersion}
+          </Link>
 
           {/* Headline */}
           <h1 className="text-4xl sm:text-6xl lg:text-7xl font-extrabold tracking-tight text-[var(--site-fg)] leading-[1.08]">
-            All UI feedback in one package.{' '}
-            <span className="text-gradient-accent">Apple-style glass.</span>
+            Toasts, dialogs and sheets for your app
           </h1>
 
           {/* Subline */}
           <p className="text-base sm:text-xl text-[var(--site-muted)] max-w-2xl mx-auto leading-relaxed">
-            Toasts with real spring physics &amp; 4-way velocity swipe, Dynamic Island morphing, animated SVG robot mascots, confirm / prompt dialogs, and bottom sheets across React, Next.js, Vue, Svelte, Angular, Vanilla JS, and React Native.
+            Preview notifications and feedback flows in the browser, then use the same APIs in your application.
           </p>
 
           {/* CTA Buttons */}
@@ -143,7 +136,7 @@ export default function HomePage() {
             </Link>
           </div>
         </section>
-      </main>
+      </div>
     </div>
   );
 }

@@ -1,10 +1,13 @@
+import { staticMetadata } from '@/lib/site-metadata';
 import React from 'react';
+
+export const metadata = staticMetadata('/changelog');
 
 export default function ChangelogPage() {
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 py-12 sm:py-20 text-left">
       <div className="border-b border-[var(--site-border)] pb-6 mb-12">
-        <span className="text-xs font-semibold text-blue-500 uppercase tracking-wider">Release History</span>
+        <span className="text-xs font-semibold text-[var(--site-link)] uppercase tracking-wider">Release History</span>
         <h1 className="text-3xl sm:text-5xl font-extrabold text-[var(--site-fg)] tracking-tight mt-1 mb-4">
           Changelog
         </h1>
@@ -26,7 +29,7 @@ export default function ChangelogPage() {
             <h2 className="text-2xl font-bold text-[var(--site-fg)]">
               v0.3.5 — Dynamic Stacking, Frosted Pills &amp; Dialog Polish
             </h2>
-            <span className="px-2.5 py-0.5 rounded-full text-xs font-mono font-semibold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
+            <span className="px-2.5 py-0.5 rounded-full text-xs font-mono font-semibold bg-emerald-500/20 text-[var(--site-positive-text)] border border-emerald-500/30">
               Previous Release
             </span>
             <span className="text-xs text-[var(--site-muted)] font-mono">November 2026</span>
@@ -114,7 +117,7 @@ export default function ChangelogPage() {
             <h2 className="text-2xl font-bold text-[var(--site-fg)]">
               v0.3.2 — Micro-Animations, Icon Micro-Springs &amp; Dedupe Layout Polish
             </h2>
-            <span className="px-2.5 py-0.5 rounded-full text-xs font-mono font-semibold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
+            <span className="px-2.5 py-0.5 rounded-full text-xs font-mono font-semibold bg-emerald-500/20 text-[var(--site-positive-text)] border border-emerald-500/30">
               Latest Release
             </span>
             <span className="text-xs text-[var(--site-muted)] font-mono">November 2026</span>

@@ -1,7 +1,9 @@
 import React from 'react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { getArticleBySlug } from '@/lib/docs/articles';
+import { ARTICLES_MAP } from '@/lib/docs/articles';
+import { pageMetadata, sitePages } from '@/lib/site-metadata';
+import { siteUrl } from '@/lib/release';
 import { DOC_NAVIGATION } from '@/lib/docs/docs-data';
 import { CodeSnippet } from '@/components/CodeSnippet';
 
@@ -9,20 +11,23 @@ interface Props {
   params: Promise<{ slug: string[] }>;
 }
 
-// Generate static params for all known slugs so Next.js statically prerenders them
-export async function generateStaticParams() {
-  const params: { slug: string[] }[] = [];
-  for (const section of DOC_NAVIGATION) {
-    for (const item of section.items) {
-      params.push({ slug: item.slug.split('/') });
-    }
-  }
-  return params;
+export const dynamicParams = false;
+
+export function generateStaticParams() {
+  return DOC_NAVIGATION.flatMap(({ items }) => items.map(({ slug }) => ({ slug: slug.split('/') })));
+}
+
+export async function generateMetadata({ params }: Props) {
+  const slug = (await params).slug.join('/');
+  const article = ARTICLES_MAP[slug];
+  if (!article) notFound();
+  return pageMetadata(`/docs/${slug}`, article.title, article.description);
 }
 
 interface MarkdownBlock {
   type: 'heading' | 'code' | 'table' | 'list' | 'ordered-list' | 'callout' | 'paragraph' | 'divider';
   level?: number;
+  id?: string;
   text?: string;
   code?: string;
   language?: string;
@@ -201,21 +206,55 @@ function parseMarkdownBlocks(content: string): MarkdownBlock[] {
   return blocks;
 }
 
-function renderInline(text: string): string {
-  return text
-    .replace(/\*\*(.*?)\*\*/g, '<strong class="font-semibold text-[var(--site-fg)]">$1</strong>')
-    .replace(/\`(.*?)\`/g, '<code class="px-1.5 py-0.5 rounded bg-[var(--site-surface-raised)] border border-[var(--site-border)] text-[var(--site-fg)] font-mono text-xs">$1</code>')
-    .replace(/\[(.*?)\]\((.*?)\)/g, '<a href="$2" class="text-blue-500 hover:underline" target="_blank" rel="noopener noreferrer">$1</a>');
+function renderInline(text: string): React.ReactNode[] {
+  const nodes: React.ReactNode[] = [];
+  let cursor = 0;
+  for (const token of text.matchAll(/`([^`]+)`|\*\*([^*]+)\*\*|\[([^\]]+)\]\(([^)]+)\)/g)) {
+    nodes.push(text.slice(cursor, token.index));
+    cursor = token.index + token[0].length;
+    const [, code, bold, label, href] = token;
+    if (code) {
+      nodes.push(<code key={token.index} className="rounded border border-[var(--site-border)] bg-[var(--site-surface-raised)] px-1 text-xs text-[var(--site-fg)]">{code}</code>);
+    } else if (bold) {
+      nodes.push(<strong key={token.index} className="font-semibold text-[var(--site-fg)]">{bold}</strong>);
+    } else if (href && /^(?:https?:\/\/|\/(?!\/)|#)/.test(href)) {
+      nodes.push(<a key={token.index} href={href} className="text-[var(--site-link)] underline decoration-transparent hover:decoration-current">{label}</a>);
+    } else {
+      nodes.push(token[0]);
+    }
+  }
+  nodes.push(text.slice(cursor));
+  return nodes;
 }
 
 export default async function DocArticlePage({ params }: Props) {
   const resolvedParams = await params;
   const slug = resolvedParams.slug.join('/');
-  const article = getArticleBySlug(slug);
+  const article = ARTICLES_MAP[slug];
 
   if (!article) {
     notFound();
   }
+
+  const usedIds = new Set<string>();
+  const blocks = parseMarkdownBlocks(article.content);
+  const headings = blocks.filter((block) => block.type === 'heading' && (block.level ?? 0) > 1);
+  for (const heading of headings) {
+    const base = (heading.text ?? '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'section';
+    let id = base;
+    for (let suffix = 2; usedIds.has(id); suffix++) id = `${base}-${suffix}`;
+    usedIds.add(id);
+    heading.id = id;
+  }
+
+  const breadcrumbs = {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: sitePages['/docs'][0], item: `${siteUrl}/docs` },
+      { '@type': 'ListItem', position: 2, name: article.title, item: `${siteUrl}/docs/${slug}` },
+    ],
+  };
 
   // Calculate Previous and Next links from navigation
   const allArticles: { slug: string; title: string }[] = [];
@@ -228,7 +267,8 @@ export default async function DocArticlePage({ params }: Props) {
   const nextArticle = currentIndex >= 0 && currentIndex < allArticles.length - 1 ? allArticles[currentIndex + 1] : null;
 
   return (
-    <article className="w-full text-left">
+    <article className="w-full min-w-0 text-left">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbs).replace(/</g, '\\u003c') }} />
       {/* Breadcrumbs & Metadata */}
       <div className="flex flex-wrap items-center justify-between text-xs text-[var(--site-muted)] gap-2 mb-4">
         <div className="flex items-center gap-1.5">
@@ -236,7 +276,7 @@ export default async function DocArticlePage({ params }: Props) {
           <span>/</span>
           <span className="font-medium text-[var(--site-muted)]">{article.category}</span>
           <span>/</span>
-          <span className="text-blue-500 font-medium">{article.title}</span>
+          <span className="text-[var(--site-link)] font-medium">{article.title}</span>
         </div>
 
         <span className="text-[var(--site-muted)]">Updated {article.lastUpdated}</span>
@@ -253,19 +293,19 @@ export default async function DocArticlePage({ params }: Props) {
       </div>
 
       {/* Table of Contents Pill Bar */}
-      {article.headings && article.headings.length > 0 && (
+      {headings.length > 0 && (
         <div className="p-4 rounded-xl bg-[var(--site-surface-raised)] border border-[var(--site-border)] mb-8">
           <span className="text-xs font-semibold text-[var(--site-muted)] uppercase tracking-wider block mb-2">
             On this page:
           </span>
           <div className="flex flex-wrap gap-2">
-            {article.headings.map((h) => (
+            {headings.map((h) => (
               <a
                 key={h.id}
                 href={`#${h.id}`}
-                className="text-xs text-blue-500 hover:text-blue-400 bg-blue-500/10 px-2.5 py-1 rounded-md border border-blue-500/20 transition-colors"
+                className="text-xs text-[var(--site-link)] hover:text-[var(--site-link)] bg-blue-500/10 px-2.5 py-1 rounded-md border border-blue-500/20 transition-colors"
               >
-                {h.title}
+                {h.text}
               </a>
             ))}
           </div>
@@ -274,10 +314,10 @@ export default async function DocArticlePage({ params }: Props) {
 
       {/* Main Markdown Body Content */}
       <div className="space-y-6 text-sm sm:text-base text-[var(--site-muted)] leading-relaxed">
-        {parseMarkdownBlocks(article.content).map((block, idx) => {
+        {blocks.map((block, idx) => {
           if (block.type === 'heading') {
             const headingText = block.text ?? '';
-            const id = headingText.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+            const id = block.id;
             if (block.level === 1) {
               return null; // Skip main title as it is already rendered in header
             }
@@ -353,9 +393,7 @@ export default async function DocArticlePage({ params }: Props) {
                   <span>{badgeLabel}</span>
                 </div>
                 <div
-                  className="leading-relaxed opacity-90 whitespace-pre-line"
-                  dangerouslySetInnerHTML={{ __html: renderInline(block.text ?? '') }}
-                />
+                  className="leading-relaxed opacity-90 whitespace-pre-line">{renderInline(block.text ?? '')}</div>
               </div>
             );
           }
@@ -379,9 +417,7 @@ export default async function DocArticlePage({ params }: Props) {
                         {row.map((cell, cIdx) => (
                           <td
                             key={cIdx}
-                            className="py-3 px-4 text-[var(--site-muted)]"
-                            dangerouslySetInnerHTML={{ __html: renderInline(cell) }}
-                          />
+                            className="py-3 px-4 text-[var(--site-muted)]">{renderInline(cell)}</td>
                         ))}
                       </tr>
                     ))}
@@ -396,7 +432,7 @@ export default async function DocArticlePage({ params }: Props) {
               <ul key={idx} className="list-disc list-inside space-y-1.5 pl-2 my-3">
                 {block.items?.map((li, i) => (
                   <li key={i} className="text-[var(--site-muted)]">
-                    <span dangerouslySetInnerHTML={{ __html: renderInline(li) }} />
+                    <span>{renderInline(li)}</span>
                   </li>
                 ))}
               </ul>
@@ -408,7 +444,7 @@ export default async function DocArticlePage({ params }: Props) {
               <ol key={idx} className="list-decimal list-inside space-y-1.5 pl-2 my-3">
                 {block.items?.map((li, i) => (
                   <li key={i} className="text-[var(--site-muted)]">
-                    <span dangerouslySetInnerHTML={{ __html: renderInline(li) }} />
+                    <span>{renderInline(li)}</span>
                   </li>
                 ))}
               </ol>
@@ -422,9 +458,7 @@ export default async function DocArticlePage({ params }: Props) {
           return (
             <p
               key={idx}
-              className="text-[var(--site-muted)] leading-relaxed"
-              dangerouslySetInnerHTML={{ __html: renderInline(block.text ?? '') }}
-            />
+              className="text-[var(--site-muted)] leading-relaxed">{renderInline(block.text ?? '')}</p>
           );
         })}
       </div>
@@ -448,7 +482,7 @@ export default async function DocArticlePage({ params }: Props) {
               <tbody className="divide-y divide-[var(--site-border-subtle)] font-mono text-xs">
                 {article.optionsTable.map((opt) => (
                   <tr key={opt.name} className="hover:bg-[var(--site-surface-raised)]">
-                    <td className="py-3 px-4 text-blue-500 font-semibold">{opt.name}</td>
+                    <td className="py-3 px-4 text-[var(--site-link)] font-semibold">{opt.name}</td>
                     <td className="py-3 px-4 text-purple-400">{opt.type}</td>
                     <td className="py-3 px-4 text-[var(--site-muted)]">{opt.defaultVal}</td>
                     <td className="py-3 px-4 font-sans text-xs text-[var(--site-muted)]">{opt.description}</td>
@@ -485,7 +519,7 @@ export default async function DocArticlePage({ params }: Props) {
               className="group flex flex-col items-start gap-1 p-3 rounded-xl hover:bg-[var(--site-surface-raised)] transition-colors"
             >
               <span className="text-[var(--site-muted)]">← Previous</span>
-              <span className="font-semibold text-[var(--site-fg)] group-hover:text-blue-500">{prevArticle.title}</span>
+              <span className="font-semibold text-[var(--site-fg)] group-hover:text-[var(--site-link)]">{prevArticle.title}</span>
             </Link>
           ) : (
             <div />
@@ -499,7 +533,7 @@ export default async function DocArticlePage({ params }: Props) {
               className="group flex flex-col items-end gap-1 p-3 rounded-xl hover:bg-[var(--site-surface-raised)] transition-colors text-right"
             >
               <span className="text-[var(--site-muted)]">Next →</span>
-              <span className="font-semibold text-[var(--site-fg)] group-hover:text-blue-500">{nextArticle.title}</span>
+              <span className="font-semibold text-[var(--site-fg)] group-hover:text-[var(--site-link)]">{nextArticle.title}</span>
             </Link>
           ) : (
             <div />

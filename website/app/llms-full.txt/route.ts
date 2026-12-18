@@ -1,13 +1,16 @@
-import { toastoryVersion } from '@/lib/release';
+import { siteUrl, toastoryVersion } from '@/lib/release';
 import { DOC_NAVIGATION } from '@/lib/docs/docs-data';
 import { getArticleBySlug } from '@/lib/docs/articles';
 
+export const dynamic = 'force-static';
+
 export async function GET() {
-  let fullOutput = `# toastory — Full Reference Documentation (llms-full.txt)
+  let fullOutput = `# Toastory reference
 Package: toastory
 Version: ${toastoryVersion}
 License: MIT
 Repository: https://github.com/iamtashanto/toastory
+Platform packages: ${siteUrl}/packages
 
 ================================================================================
 `;

@@ -22,17 +22,13 @@ jobs:
           cache-dependency-path: website/package-lock.json
       - run: npm ci --no-fund
       - run: npm run check
-      - name: Verify package directory and sitemap
+      - name: Verify pages, crawl metadata, links, and package registry
         run: |
           npm run start -- --hostname 127.0.0.1 --port 3210 &
           server=$!
           trap 'kill "$server" 2>/dev/null || true' EXIT
           for attempt in {1..30}; do
-            if curl --fail --silent http://127.0.0.1:3210/packages -o /tmp/toastory-packages.html; then break; fi
+            if curl --fail --silent http://127.0.0.1:3210/ -o /dev/null; then break; fi
             sleep 1
           done
-          for registry in npmjs.com pub.dev packagist.org pypi.org; do
-            grep -q "$registry" /tmp/toastory-packages.html
-          done
-          curl --fail --silent http://127.0.0.1:3210/sitemap.xml | grep -q 'https://toastory.tashanto.com/packages'
-          curl --fail --silent http://127.0.0.1:3210/r/toastory.json | jq -e '.name == "toastory" and .files[0].type == "registry:component"'
+          node scripts/verify-site.mjs

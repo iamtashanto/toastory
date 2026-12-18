@@ -1,18 +1,16 @@
+import { staticMetadata } from '@/lib/site-metadata';
 import React from 'react';
 import Link from 'next/link';
 
-export const metadata = {
-  title: 'About toastory — The All-in-One UI Feedback Toolkit',
-  description:
-    'Learn why toastory was built: unifying toasts, dialogs, action sheets, and loading overlays under an Apple-style frosted glass design with real spring physics and zero dependencies.',
-};
+
+export const metadata = staticMetadata('/about');
 
 export default function AboutPage() {
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 py-12 sm:py-20 text-left">
       {/* Header */}
       <div className="border-b border-[var(--site-border)] pb-8 mb-12">
-        <span className="text-xs font-semibold text-blue-500 uppercase tracking-wider">Our Mission &amp; Story</span>
+        <span className="text-xs font-semibold text-[var(--site-link)] uppercase tracking-wider">Our Mission &amp; Story</span>
         <h1 className="text-3xl sm:text-5xl font-extrabold text-[var(--site-fg)] tracking-tight mt-1 mb-4">
           The Story Behind toastory
         </h1>
@@ -44,7 +42,7 @@ export default function AboutPage() {
           <h2 className="text-xl sm:text-2xl font-bold text-[var(--site-fg)]">Core Engineering Pillars</h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="p-5 rounded-2xl border border-[var(--site-border)] bg-[var(--site-surface)] space-y-2">
-              <div className="w-8 h-8 rounded-lg bg-blue-500/10 text-blue-400 flex items-center justify-center font-bold text-sm">
+              <div className="w-8 h-8 rounded-lg bg-blue-500/10 text-[var(--site-link)] flex items-center justify-center font-bold text-sm">
                 01
               </div>
               <h3 className="font-bold text-[var(--site-fg)]">Zero Runtime Dependencies</h3>
@@ -54,7 +52,7 @@ export default function AboutPage() {
             </div>
 
             <div className="p-5 rounded-2xl border border-[var(--site-border)] bg-[var(--site-surface)] space-y-2">
-              <div className="w-8 h-8 rounded-lg bg-purple-500/10 text-purple-400 flex items-center justify-center font-bold text-sm">
+              <div className="w-8 h-8 rounded-lg bg-purple-500/10 text-[var(--site-purple-text)] flex items-center justify-center font-bold text-sm">
                 02
               </div>
               <h3 className="font-bold text-[var(--site-fg)]">Real Spring Physics &amp; Sound</h3>
@@ -64,7 +62,7 @@ export default function AboutPage() {
             </div>
 
             <div className="p-5 rounded-2xl border border-[var(--site-border)] bg-[var(--site-surface)] space-y-2">
-              <div className="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-400 flex items-center justify-center font-bold text-sm">
+              <div className="w-8 h-8 rounded-lg bg-emerald-500/10 text-[var(--site-positive-text)] flex items-center justify-center font-bold text-sm">
                 03
               </div>
               <h3 className="font-bold text-[var(--site-fg)]">&lt; 6 KB Gzip Budget</h3>
@@ -74,7 +72,7 @@ export default function AboutPage() {
             </div>
 
             <div className="p-5 rounded-2xl border border-[var(--site-border)] bg-[var(--site-surface)] space-y-2">
-              <div className="w-8 h-8 rounded-lg bg-amber-500/10 text-amber-400 flex items-center justify-center font-bold text-sm">
+              <div className="w-8 h-8 rounded-lg bg-amber-500/10 text-[var(--site-warning-text)] flex items-center justify-center font-bold text-sm">
                 04
               </div>
               <h3 className="font-bold text-[var(--site-fg)]">WCAG 2.2 AA Accessibility</h3>
@@ -89,7 +87,7 @@ export default function AboutPage() {
         <section className="space-y-6 pt-4 border-t border-[var(--site-border)]">
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6 p-8 rounded-3xl border border-rose-500/25 bg-gradient-to-br from-rose-500/10 via-[var(--site-surface)] to-purple-500/10 shadow-xl">
             <div className="space-y-3 max-w-xl">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-rose-500/15 text-rose-400 border border-rose-500/30">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-rose-500/15 text-[var(--site-negative-text)] border border-rose-500/30">
                 <span>Creator &amp; Maintainer</span>
               </div>
               <h3 className="text-2xl font-bold text-[var(--site-fg)]">Crafted by TA Shanto</h3>
@@ -128,10 +126,10 @@ export default function AboutPage() {
 
         {/* Quick Links */}
         <section className="flex flex-wrap items-center justify-between gap-4 pt-4 text-xs text-[var(--site-muted)]">
-          <Link href="/playground" className="text-blue-400 hover:underline">
+          <Link href="/playground" className="text-[var(--site-link)] hover:underline">
             ← Explore Live Studio Playground
           </Link>
-          <Link href="/docs" className="text-blue-400 hover:underline">
+          <Link href="/docs" className="text-[var(--site-link)] hover:underline">
             Read Documentation &amp; Guides →
           </Link>
         </section>

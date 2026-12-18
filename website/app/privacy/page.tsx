@@ -1,10 +1,13 @@
+import { staticMetadata } from '@/lib/site-metadata';
 import React from 'react';
+
+export const metadata = staticMetadata('/privacy');
 
 export default function PrivacyPage() {
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 py-12 sm:py-20 text-left">
       <div className="border-b border-[var(--site-border)] pb-6 mb-12">
-        <span className="text-xs font-semibold text-blue-500 uppercase tracking-wider">Privacy & Telemetry</span>
+        <span className="text-xs font-semibold text-[var(--site-link)] uppercase tracking-wider">Privacy & Telemetry</span>
         <h1 className="text-3xl sm:text-5xl font-extrabold text-[var(--site-fg)] tracking-tight mt-1 mb-4">
           Privacy Pledge
         </h1>
@@ -16,7 +19,7 @@ export default function PrivacyPage() {
       <div className="space-y-6 text-sm sm:text-base text-[var(--site-muted)] leading-relaxed">
         <div className="p-6 rounded-2xl border border-emerald-500/25 bg-emerald-500/5 space-y-2">
           <div className="text-base font-bold text-[var(--site-fg)] flex items-center gap-2">
-            <span className="text-emerald-500">✓</span>
+            <span className="text-[var(--site-positive-text)]">✓</span>
             Zero Telemetry Policy
           </div>
           <p className="text-xs sm:text-sm text-[var(--site-muted)]">

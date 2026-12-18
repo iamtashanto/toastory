@@ -1,15 +1,7 @@
-export async function GET() {
-  const content = `User-agent: *
-Allow: /
+import { siteUrl } from '@/lib/release';
 
-Sitemap: https://toastory.tashanto.com/sitemap.xml
-`;
-
-  return new Response(content, {
-    headers: {
-      'Content-Type': 'text/plain',
-      'Cache-Control': 'public, max-age=86400',
-    },
+export function GET() {
+  return new Response(`User-agent: *\nAllow: /\n\nSitemap: ${siteUrl}/sitemap.xml\n`, {
+    headers: { 'Content-Type': 'text/plain; charset=utf-8' },
   });
 }
-

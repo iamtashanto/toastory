@@ -651,9 +651,9 @@ export function HeroDemo() {
     setSelectedDemoCode('Rich Banner');
     if (soundEnabled) ui.sound('harp');
     const bannerSvg = `data:image/svg+xml,${encodeURIComponent(
-      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 180"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#2563eb"/><stop offset="50%" stop-color="#7c3aed"/><stop offset="100%" stop-color="#ec4899"/></linearGradient></defs><rect width="600" height="180" fill="url(#g)"/><circle cx="510" cy="40" r="90" fill="rgba(255,255,255,0.12)"/><text x="32" y="98" font-family="-apple-system,system-ui,sans-serif" font-size="28" font-weight="800" fill="#fff">toastory v0.3.1 Engine</text><text x="32" y="132" font-family="monospace" font-size="15" fill="rgba(255,255,255,0.85)">Real Spring Physics · 14 Sound Cues · Dynamic Island</text></svg>`
+      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 180"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#2563eb"/><stop offset="50%" stop-color="#7c3aed"/><stop offset="100%" stop-color="#ec4899"/></linearGradient></defs><rect width="600" height="180" fill="url(#g)"/><circle cx="510" cy="40" r="90" fill="rgba(255,255,255,0.12)"/><text x="32" y="98" font-family="-apple-system,system-ui,sans-serif" font-size="28" font-weight="800" fill="#fff">Toastory release preview</text><text x="32" y="132" font-family="monospace" font-size="15" fill="rgba(255,255,255,0.85)">Real Spring Physics · 14 Sound Cues · Dynamic Island</text></svg>`
     )}`;
-    toast.success('Release v0.3.1 Published', {
+    toast.success('Release published', {
       description: 'Full spring physics + velocity fling dismissal is now live.',
       image: bannerSvg,
       kbd: '⌘B',
@@ -864,7 +864,7 @@ toast.error('Rate limit threshold reached!', {
 });`,
     'Rich Banner': `import { toast } from 'toastory';
 
-toast.success('Release v0.3.1 Published', {
+toast.success('Release published', {
   description: 'Full spring physics + velocity fling dismissal is now live.',
   image: '/assets/release-banner.png',
   kbd: '⌘B',
@@ -1167,7 +1167,7 @@ const res = await ui.steps([
         <div className="grid grid-cols-1 sm:grid-cols-[96px_1fr] items-center gap-3 pb-3.5 border-b border-[var(--site-border)]">
           <div className="flex items-center gap-1.5">
             <span className="h-2 w-2 rounded-full bg-purple-500 animate-pulse" aria-hidden="true" />
-            <span className="text-xs font-bold text-purple-500 uppercase tracking-wider">v0.3.1 New</span>
+            <span className="text-xs font-bold text-[var(--site-purple-text)] uppercase tracking-wider">Sound presets</span>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {[
@@ -1189,7 +1189,7 @@ const res = await ui.steps([
               >
                 <span>{label}</span>
                 {badge && (
-                  <span className="px-1.5 py-0.2 rounded-full text-[9px] font-mono uppercase bg-purple-500/25 text-purple-400">
+                  <span className="px-1.5 py-0.2 rounded-full text-[9px] font-mono uppercase bg-purple-500/25 text-[var(--site-purple-text)]">
                     {badge}
                   </span>
                 )}
@@ -1336,12 +1336,12 @@ const res = await ui.steps([
 
         {/* ROW 6: DIALOGS & SHEETS */}
         <div className="grid grid-cols-1 sm:grid-cols-[96px_1fr] items-center gap-3 pt-3 border-t border-[var(--site-border)]">
-          <span className="text-xs font-semibold text-blue-500 uppercase tracking-wider">Dialogs</span>
+          <span className="text-xs font-semibold text-[var(--site-link)] uppercase tracking-wider">Dialogs</span>
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={fireConfirmModal}
-              className="px-4 py-1.5 rounded-full text-xs font-medium bg-purple-500/10 border border-purple-500/30 text-purple-700 dark:text-purple-300 hover:bg-purple-500/20 active:scale-95 transition-all shadow-sm"
+              className="px-4 py-1.5 rounded-full text-xs font-medium bg-purple-500/10 border border-purple-500/30 text-purple-700 dark:text-[var(--site-purple-text)] hover:bg-purple-500/20 active:scale-95 transition-all shadow-sm"
             >
               Confirm Modal ↵
             </button>
@@ -1394,7 +1394,7 @@ const res = await ui.steps([
             <button
               type="button"
               onClick={() => setShowCode(!showCode)}
-              className="text-blue-500 hover:underline font-semibold"
+              className="text-[var(--site-link)] hover:underline font-semibold"
             >
               {showCode ? 'Hide Code Snippet ▲' : 'Inspect Live Code ▼'}
             </button>

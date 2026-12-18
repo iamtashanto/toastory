@@ -1,10 +1,13 @@
+import { staticMetadata } from '@/lib/site-metadata';
 import React from 'react';
+
+export const metadata = staticMetadata('/security');
 
 export default function SecurityPage() {
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 py-12 sm:py-20 text-left">
       <div className="border-b border-[var(--site-border)] pb-6 mb-12">
-        <span className="text-xs font-semibold text-blue-500 uppercase tracking-wider">Trust & Verification</span>
+        <span className="text-xs font-semibold text-[var(--site-link)] uppercase tracking-wider">Trust & Verification</span>
         <h1 className="text-3xl sm:text-5xl font-extrabold text-[var(--site-fg)] tracking-tight mt-1 mb-4">
           Security Policy
         </h1>
@@ -30,8 +33,8 @@ export default function SecurityPage() {
               </thead>
               <tbody className="divide-y divide-[var(--site-border-subtle)] font-mono text-xs">
                 <tr>
-                  <td className="py-2.5 px-4 text-blue-500">v0.1.x</td>
-                  <td className="py-2.5 px-4 text-emerald-500 font-semibold">Yes</td>
+                  <td className="py-2.5 px-4 text-[var(--site-link)]">v0.1.x</td>
+                  <td className="py-2.5 px-4 text-[var(--site-positive-text)] font-semibold">Yes</td>
                   <td className="py-2.5 px-4 text-[var(--site-muted)] font-sans">Active production release</td>
                 </tr>
               </tbody>
@@ -47,7 +50,7 @@ export default function SecurityPage() {
           <p>
             For applications with strict enterprise security mandates, you can plug in DOMPurify with one line:
           </p>
-          <div className="p-4 rounded-xl bg-[var(--site-card-bg)] border border-[var(--site-border)] font-mono text-xs text-blue-500 shadow-sm">
+          <div className="p-4 rounded-xl bg-[var(--site-card-bg)] border border-[var(--site-border)] font-mono text-xs text-[var(--site-link)] shadow-sm">
             import &#123; setSanitizer &#125; from &apos;toastory&apos;;<br />
             import DOMPurify from &apos;dompurify&apos;;<br /><br />
             setSanitizer((dirty) =&gt; DOMPurify.sanitize(dirty));

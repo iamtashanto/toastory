@@ -1,13 +1,8 @@
-import type { Metadata } from 'next';
+import { staticMetadata } from '@/lib/site-metadata';
 import Link from 'next/link';
 import { MorphDemo } from '@/components/MorphDemo';
-import { siteUrl, toastoryVersion } from '@/lib/release';
+import { toastoryVersion } from '@/lib/release';
 
-export const metadata: Metadata = {
-  title: 'Packages and platform integrations',
-  description: 'Install Toastory for JavaScript, React, Vue, Svelte, Angular, React Native, Flutter, Laravel or Django.',
-  alternates: { canonical: `${siteUrl}/packages` },
-};
 
 const packages = [
   {
@@ -47,9 +42,11 @@ const packages = [
   },
 ];
 
+export const metadata = staticMetadata('/packages');
+
 export default function PackagesPage() {
   return (
-    <main className="mx-auto w-full min-w-0 max-w-5xl px-4 py-12 sm:px-6 sm:py-20">
+    <div className="mx-auto w-full min-w-0 max-w-5xl px-4 py-12 sm:px-6 sm:py-20">
       <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">Packages and integrations</h1>
       <p className="mt-4 max-w-2xl text-[var(--site-muted)]">Choose the installation for your application. Each package includes a quick start and describes which feedback patterns it supports.</p>
       <MorphDemo />
@@ -76,6 +73,6 @@ export default function PackagesPage() {
         <pre className="mt-3 overflow-x-auto rounded-lg bg-[var(--site-surface)] p-3 text-sm"><code>npx shadcn@latest add https://toastory.tashanto.com/r/toastory.json</code></pre>
       </section>
       <p className="mt-8 text-sm"><Link className="underline underline-offset-4" href="/playground">Open the web playground</Link></p>
-    </main>
+    </div>
   );
 }

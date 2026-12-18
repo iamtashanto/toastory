@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { CodeSnippet } from '@/components/CodeSnippet';
 import Link from 'next/link';
 import { ui, toast } from 'toastory';
 import { THEME_REGISTRY } from '@/lib/theme-generator';
@@ -10,6 +11,13 @@ export default function ThemesPage() {
   const [mode, setMode] = useState<'dark' | 'light'>('dark');
   const [targetType, setTargetType] = useState<'toast' | 'dialog'>('toast');
   const [bgStyle, setBgStyle] = useState<'mesh' | 'slate' | 'cyber' | 'sunset'>('mesh');
+
+  const [copyStatus, setCopyStatus] = useState('');
+  const [manualCopy, setManualCopy] = useState('');
+
+  useEffect(() => () => {
+    ui.configure({ mode: document.documentElement.dataset.theme === 'light' ? 'light' : 'dark' });
+  }, []);
 
   const backgroundClasses = {
     mesh: 'bg-gradient-to-br from-[#0c0d16] via-[#121424] to-[#0a0a12]',
@@ -23,7 +31,7 @@ export default function ThemesPage() {
     : THEME_REGISTRY.filter((t) => t.category === filterCategory);
 
   const handleTrigger = (themeName: string) => {
-    ui.configure({ theme: themeName, mode: mode });
+    ui.configure({ mode });
 
     if (targetType === 'toast') {
       toast.success(`${themeName} Theme Active`, {
@@ -42,7 +50,7 @@ export default function ThemesPage() {
     }
   };
 
-  const handleCopyConfig = (theme: typeof THEME_REGISTRY[0]) => {
+  const handleCopyConfig = async (theme: typeof THEME_REGISTRY[0]) => {
     const config = JSON.stringify(
       {
         theme: theme.name,
@@ -54,23 +62,30 @@ export default function ThemesPage() {
       null,
       2
     );
-    navigator.clipboard.writeText(config);
-    toast.info(`Copied "${theme.name}" configuration to clipboard!`);
+    try {
+      await navigator.clipboard.writeText(config);
+      setCopyStatus(`Copied ${theme.name} configuration.`);
+      setManualCopy('');
+    } catch {
+      setCopyStatus('Clipboard unavailable. The configuration is available below.');
+      setManualCopy(config);
+    }
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-12 sm:py-20 text-left">
+    <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 py-12 sm:py-20 text-left">
       {/* Page Header */}
       <div className="max-w-3xl mb-10">
-        <span className="text-xs font-semibold text-blue-500 uppercase tracking-wider">Visual Design System</span>
         <h1 className="text-3xl sm:text-5xl font-extrabold text-[var(--site-fg)] tracking-tight mt-1 mb-4">
-          21 Theme Presets Studio
+          Toastory theme gallery
         </h1>
         <p className="text-base sm:text-lg text-[var(--site-muted)] leading-relaxed">
-          Exhaustive gallery of all 21 bundled themes across Light and Dark modes. Verified WCAG 2.2 AA contrast ratios, fluid spring animations, and solid fallback support.
+          Preview the 21 bundled themes for toasts and dialogs in light and dark mode. Copy the theme settings or open any preset in the Playground.
         </p>
       </div>
 
+      <p role="status" className="mb-3 text-sm text-[var(--site-muted)]">{copyStatus}</p>
+      {manualCopy && <CodeSnippet code={manualCopy} language="json" />}
       {/* Control Bar: Filters, Modes, and Backgrounds */}
       <div className="p-4 rounded-2xl border border-[var(--site-border)] bg-[var(--site-surface-raised)] mb-10 flex flex-wrap items-center justify-between gap-4 shadow-sm">
         {/* Categories */}
@@ -79,6 +94,7 @@ export default function ThemesPage() {
             <button
               key={cat}
               type="button"
+              aria-pressed={filterCategory === cat}
               onClick={() => setFilterCategory(cat)}
               className={`px-3 py-1.5 rounded-xl text-xs font-medium capitalize transition-colors ${
                 filterCategory === cat
@@ -97,6 +113,7 @@ export default function ThemesPage() {
           <div className="flex items-center bg-[var(--site-surface)] border border-[var(--site-border)] rounded-xl p-0.5">
             <button
               type="button"
+              aria-pressed={targetType === 'toast'}
               onClick={() => setTargetType('toast')}
               className={`px-2.5 py-1 rounded-lg transition-colors ${
                 targetType === 'toast' ? 'bg-blue-600 text-white font-medium' : 'text-[var(--site-muted)] hover:text-[var(--site-fg)]'
@@ -106,6 +123,7 @@ export default function ThemesPage() {
             </button>
             <button
               type="button"
+              aria-pressed={targetType === 'dialog'}
               onClick={() => setTargetType('dialog')}
               className={`px-2.5 py-1 rounded-lg transition-colors ${
                 targetType === 'dialog' ? 'bg-blue-600 text-white font-medium' : 'text-[var(--site-muted)] hover:text-[var(--site-fg)]'
@@ -119,6 +137,7 @@ export default function ThemesPage() {
           <div className="flex items-center bg-[var(--site-surface)] border border-[var(--site-border)] rounded-xl p-0.5">
             <button
               type="button"
+              aria-pressed={mode === 'dark'}
               onClick={() => setMode('dark')}
               className={`px-2.5 py-1 rounded-lg transition-colors ${
                 mode === 'dark' ? 'bg-blue-600 text-white font-medium' : 'text-[var(--site-muted)] hover:text-[var(--site-fg)]'
@@ -128,6 +147,7 @@ export default function ThemesPage() {
             </button>
             <button
               type="button"
+              aria-pressed={mode === 'light'}
               onClick={() => setMode('light')}
               className={`px-2.5 py-1 rounded-lg transition-colors ${
                 mode === 'light' ? 'bg-blue-600 text-white font-medium' : 'text-[var(--site-muted)] hover:text-[var(--site-fg)]'
@@ -144,7 +164,8 @@ export default function ThemesPage() {
               <button
                 key={b}
                 type="button"
-                onClick={() => setBgStyle(b)}
+                aria-pressed={bgStyle === b}
+              onClick={() => setBgStyle(b)}
                 className={`w-5 h-5 rounded-full border transition-transform ${
                   bgStyle === b ? 'border-blue-500 scale-110 ring-2 ring-blue-500' : 'border-[var(--site-border)]'
                 }`}
@@ -167,7 +188,7 @@ export default function ThemesPage() {
 
       {/* Themes Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {filteredThemes.map((theme, idx) => {
+        {filteredThemes.map((theme) => {
           const tokens = mode === 'dark' ? theme.dark : theme.light;
           return (
             <div
@@ -177,15 +198,7 @@ export default function ThemesPage() {
               <div>
                 {/* Header info */}
                 <div className="flex items-center justify-between mb-3">
-                  <div className="flex items-center gap-2">
-                    <span className="font-mono text-xs text-gray-500 font-bold">
-                      {String(idx + 1).padStart(2, '0')}.
-                    </span>
-                    <h3 className="text-base font-bold text-white capitalize">{theme.name}</h3>
-                  </div>
-                  <span className="px-2 py-0.5 rounded text-[10px] font-mono font-semibold bg-emerald-500/15 border border-emerald-500/30 text-emerald-400">
-                    {theme.contrastRating || 'AAA (7:1)'}
-                  </span>
+                  <h2 className="text-base font-bold text-white capitalize">{theme.name}</h2>
                 </div>
 
                 <p className="text-xs text-gray-400 mb-6 leading-relaxed line-clamp-2">
@@ -222,13 +235,12 @@ export default function ThemesPage() {
 
                   {targetType === 'dialog' && (
                     <div className="mt-3 pt-3 border-t flex justify-end gap-2" style={{ borderColor: tokens.border }}>
-                      <button
-                        type="button"
+                      <span aria-hidden="true"
                         className="px-2.5 py-1 rounded text-[11px] font-medium"
                         style={{ backgroundColor: tokens.accent, color: tokens.accentFg }}
                       >
-                        Action
-                      </button>
+                        Confirm
+                      </span>
                     </div>
                   )}
                 </div>
@@ -256,6 +268,7 @@ export default function ThemesPage() {
                   </button>
                   <Link
                     href={`/playground?theme=${theme.name}&mode=${mode}`}
+                    aria-label={`Open ${theme.name} in Playground`}
                     className="p-1.5 rounded-lg hover:bg-white/10 text-blue-400 hover:text-blue-300 transition-colors"
                     title="Open in Playground"
                   >

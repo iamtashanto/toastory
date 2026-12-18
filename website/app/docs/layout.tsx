@@ -48,7 +48,7 @@ export default function DocsLayout({ children }: { children: React.ReactNode }) 
                       onClick={() => setMobileNavOpen(false)}
                       className={`block px-3 py-1.5 rounded-lg text-xs sm:text-sm transition-colors ${
                         isActive
-                          ? 'bg-blue-500/15 text-blue-500 font-semibold border-l-2 border-blue-500 pl-2.5'
+                          ? 'bg-blue-500/15 text-[var(--site-link)] font-semibold border-l-2 border-blue-500 pl-2.5'
                           : 'text-[var(--site-muted)] hover:text-[var(--site-fg)] hover:bg-[var(--site-surface-raised)]'
                       }`}
                     >
