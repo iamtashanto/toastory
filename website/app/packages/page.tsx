@@ -70,6 +70,11 @@ export default function PackagesPage() {
           </li>
         ))}
       </ul>
+      <section className="mt-8 rounded-xl border border-[var(--site-border)] p-5">
+        <h2 className="text-lg font-semibold">React and shadcn projects</h2>
+        <p className="mt-2 text-sm text-[var(--site-muted)]">This registry item installs Toastory and adds a client-side host to your components directory. Render the host once in your app layout.</p>
+        <pre className="mt-3 overflow-x-auto rounded-lg bg-[var(--site-surface)] p-3 text-sm"><code>npx shadcn@latest add https://toastory.tashanto.com/r/toastory.json</code></pre>
+      </section>
       <p className="mt-8 text-sm"><Link className="underline underline-offset-4" href="/playground">Open the web playground</Link></p>
     </main>
   );

@@ -45,6 +45,12 @@ export function MorphDemo() {
       <pre className="mt-5 overflow-x-auto rounded-lg border border-[var(--site-border)] p-4 text-sm">
         <code>{"ui.configure({ stack: 'replace' });\nconst upload = ui.toast.loading('Uploading', { progress: 0.15 });\nui.toast.update(upload, { type: 'success', title: 'Uploaded', progress: null });"}</code>
       </pre>
+      <details className="mt-4 text-sm">
+        <summary className="cursor-pointer font-medium">Add a text reveal</summary>
+        <p className="mt-2 text-[var(--site-muted)]">Assign a title class to run a stepped reveal. The full title remains available to screen readers, and the animation follows the reduced-motion setting.</p>
+        <pre className="mt-3 overflow-x-auto rounded-lg border border-[var(--site-border)] p-4"><code>{"toast('Report uploaded', { classNames: { title: 'toast-reveal' } });"}</code></pre>
+        <pre className="mt-3 overflow-x-auto rounded-lg border border-[var(--site-border)] p-4"><code>{"@media (prefers-reduced-motion: no-preference) {\n  .toast-reveal { animation: toast-reveal 400ms steps(12) both; }\n  @keyframes toast-reveal { from { clip-path: inset(0 100% 0 0); } }\n}"}</code></pre>
+      </details>
     </section>
   );
 }

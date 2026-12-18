@@ -35,3 +35,4 @@ jobs:
             grep -q "$registry" /tmp/toastory-packages.html
           done
           curl --fail --silent http://127.0.0.1:3210/sitemap.xml | grep -q 'https://toastory.tashanto.com/packages'
+          curl --fail --silent http://127.0.0.1:3210/r/toastory.json | jq -e '.name == "toastory" and .files[0].type == "registry:component"'
