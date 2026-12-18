@@ -4,6 +4,8 @@ export async function GET() {
   let output = `# toastory — AI Assistant Summary (llms.txt)
 > Complete UI feedback toolkit for modern web and mobile: toasts, dialogs, bottom sheets, and loading overlays with an Apple-style frosted glass aesthetic. Zero runtime dependencies.
 
+- [Packages and integration guides](https://toastory.tashanto.com/packages)
+
 ## Key APIs
 - \`import { ui, toast } from 'toastory'\`
 - \`toast.success(message, options)\` / \`toast.error()\` / \`toast.warning()\` / \`toast.info()\`
@@ -14,6 +16,8 @@ export async function GET() {
 - \`ui.bottomSheet({ title, snapPoints: [0.4, 0.8] })\`
 - \`ui.sheet({ title, actions: [...] })\`
 - \`ui.loading({ text, progress })\`
+
+- \`ui.configure({ stack: 'replace' })\` enables a single replacement card per position.
 
 ## Documentation Pages
 `;

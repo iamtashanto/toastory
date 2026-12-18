@@ -1,5 +1,4 @@
-import { createTimer } from './timer';
-import type { PausableTimer } from './timer';
+import { createCountdown } from './timer';
 import type { Listener, Unsubscribe } from './types';
 
 export type {
@@ -67,7 +66,7 @@ export function createDialogController(initial: DialogOptions): DialogController
   let error: string | undefined;
   let open = true;
   let revision = 0;
-  let timer: PausableTimer | undefined;
+  let timer: ReturnType<typeof createCountdown> | undefined;
   let readValue: () => unknown = () => options.inputValue;
   let resolveResult: (result: DialogResult) => void = () => undefined;
   const listeners = new Set<Listener>();
@@ -114,7 +113,7 @@ export function createDialogController(initial: DialogOptions): DialogController
     timer?.cancel();
     timer = undefined;
     if (ms > 0 && Number.isFinite(ms)) {
-      timer = createTimer(ms, () => {
+      timer = createCountdown(ms, () => {
         finish({ isDismissed: true, dismiss: 'timer' });
       });
       timer.start();

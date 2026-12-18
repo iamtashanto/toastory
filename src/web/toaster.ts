@@ -5,12 +5,15 @@ import type {
   PauseOn,
   Renderable,
   SwipeDirection,
+  ToastAction,
   ToastAvatarOption,
   ToastId,
+  ToastPatch,
   ToastPosition,
   ToastRecord,
   ToastStore,
 } from '../core';
+import type { Spring } from '../core';
 import { el, fill, hasDom, prefersDark, prefersReducedMotion } from './dom';
 import { icon, iconForType, PATHS } from './icons';
 import type { IconName } from './icons';
@@ -68,7 +71,8 @@ export interface ToasterHandle {
 interface Item {
   el: HTMLElement;
   record: ToastRecord;
-  stamp: string;
+  revision: number;
+  spring?: Spring;
   hover: boolean;
   swiping: boolean;
   height: number;
@@ -84,31 +88,9 @@ interface Region {
   focus: boolean;
 }
 
-const stampOf = (record: ToastRecord): string =>
-  `${record.updatedAt}:${record.timerEpoch}:${record.count}`;
-
 const INTERACTIVE = 'button,a,input,select,textarea,[role=button]';
 
 /** Default swipe directions for a position: toward the nearest screen edge. */
-function getRobotSvg(c: string): string {
-  const dot = (x: number, y = 18) => `<circle cx="${x}" cy="${y}" r="2" fill="currentColor"/>`;
-  const eyes = dot(12) + dot(20);
-  const ant = '<path d="M16 4v6M12 4h8"/>';
-  const map: Record<string, string> = {
-    wave: `${eyes}${ant}<path d="M2 14l4 4M30 10l-4 4"/>`,
-    success: `<path d="M11 18l3 3 7-7"/>${ant}`,
-    error: `<path d="M12 16l8 8M20 16l-8 8"/>${ant}`,
-    think: `${eyes}<path d="M12 22h8M16 4v6"/>`,
-    loading:
-      '<circle cx="16" cy="18" r="4" stroke-dasharray="16" stroke-linecap="round"/><path d="M16 4v6"/>',
-    sleep: '<path d="M10 18h4M18 18h4M16 4v6"/>',
-    shock: `${dot(12, 16)}${dot(20, 16)}${dot(16, 22)}<path d="M16 4v6"/>`,
-    search: '<circle cx="14" cy="18" r="4"/><path d="M17 21l4 4M16 4v6"/>',
-    headPalm: `${dot(12)}<path d="M18 16h6v6M16 4v6"/>`,
-  };
-  return `<svg viewBox="0 0 32 32" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"${c === 'loading' ? ' class="gk-spin"' : ''}><rect x="6" y="10" width="20" height="16" rx="4"/>${map[c] ?? eyes + ant}</svg>`;
-}
-
 export function defaultSwipe(position?: ToastPosition): SwipeDirection[] {
   void position;
   return ['up', 'down', 'left', 'right'];
@@ -220,7 +202,7 @@ export function mountToaster(store: ToastStore, options?: ToasterOptions): Toast
   const layout = (region: Region): void => {
     const stackConfig = cfg().stack;
     const stackMode: 'stacked' | 'expanded' | 'list' =
-      stackConfig === false || stackConfig === 'list'
+      stackConfig === false || stackConfig === 'list' || stackConfig === 'replace'
         ? 'list'
         : stackConfig === 'expanded'
           ? 'expanded'
@@ -228,9 +210,8 @@ export function mountToaster(store: ToastStore, options?: ToasterOptions): Toast
 
     const isExpanded =
       stackMode === 'expanded' || stackMode === 'list' || region.hover || region.focus;
-    const newestOnTop = cfg().newestOnTop !== false;
-    const rawItems = [...region.items.values()];
-    const list = newestOnTop ? rawItems.reverse() : rawItems;
+    const list = [...region.items.values()];
+    if (cfg().newestOnTop) list.reverse();
     const gap = cfg().gap;
     const isTop =
       region.key.includes('top-') ||
@@ -365,13 +346,13 @@ export function mountToaster(store: ToastStore, options?: ToasterOptions): Toast
     spec: { label: string; ariaLabel?: string },
     record: ToastRecord,
     reason: CloseReason,
-    onClick: ((event: { preventDefault(): void; defaultPrevented: boolean }) => void) | undefined,
+    onClick: ToastAction['onClick'],
   ): HTMLButtonElement => {
     const node = el('button', cls, { type: 'button', 'aria-label': spec.ariaLabel }, spec.label);
     node.addEventListener('click', (event) => {
       event.stopPropagation();
       let p = false;
-      onClick?.({
+      const patch = onClick?.({
         preventDefault: () => {
           p = true;
         },
@@ -379,14 +360,22 @@ export function mountToaster(store: ToastStore, options?: ToasterOptions): Toast
           return p;
         },
       });
-      if (!p) close(record.id, reason);
+      if (
+        !store
+          .getToasts()
+          .some((current) => current.id === record.id && current.generation === record.generation)
+      )
+        return;
+      if (patch && Object.getPrototypeOf(patch) === Object.prototype)
+        store.update(record.id, patch as ToastPatch);
+      else if (!p) close(record.id, reason);
     });
     return node;
   };
 
   const build = (item: Item): void => {
     const record = item.record;
-    item.stamp = stampOf(record);
+    item.revision = record.revision;
     const c = cfg();
     const names = record.classNames ?? {};
     const unstyled = record.unstyled === true;
@@ -458,7 +447,12 @@ export function mountToaster(store: ToastStore, options?: ToasterOptions): Toast
           'div',
           `${k('avatar', names.avatar)}${unstyled ? '' : ' gk-character'}`.trim(),
         );
-        holder.innerHTML = getRobotSvg(char);
+        holder.append(icon('info'));
+        void import('./motion.js')
+          .then(({ getRobotSvg }) => {
+            if (holder.isConnected) holder.innerHTML = getRobotSvg(char);
+          })
+          .catch(() => undefined);
         node.append(holder);
       }
 
@@ -602,7 +596,7 @@ export function mountToaster(store: ToastStore, options?: ToasterOptions): Toast
       close(record.id, 'user');
     };
 
-    if (record.timestamp || record.kbd || (showClose && cText)) {
+    if (record.timestamp || record.meta || record.kbd || (showClose && cText)) {
       const meta = el('div', k('meta', names.meta));
       if (record.timestamp) {
         meta.append(
@@ -614,6 +608,7 @@ export function mountToaster(store: ToastStore, options?: ToasterOptions): Toast
           ),
         );
       }
+      if (record.meta) meta.append(el('span', '', {}, record.meta));
       if (record.kbd) meta.append(el('kbd', k('kbd', names.kbd), {}, record.kbd));
       if (showClose && cText) {
         const closeBtn = el(
@@ -681,16 +676,17 @@ export function mountToaster(store: ToastStore, options?: ToasterOptions): Toast
         actionsDiv.append(actBtn);
       }
       node.append(actionsDiv);
-    } else if (record.action || record.cancel) {
+    } else if (record.action || record.cancel || record.secondary) {
+      const secondary = record.secondary ?? record.cancel;
       const actions = el('div', k('actions', names.actions));
-      if (record.cancel) {
+      if (secondary) {
         actions.append(
           button(
             k('cancel', names.cancelButton, 'btn gk-cancel gk-cancel-btn'),
-            record.cancel,
+            secondary,
             record,
-            'cancel',
-            record.cancel.onClick,
+            record.secondary ? 'action' : 'cancel',
+            secondary.onClick,
           ),
         );
       }
@@ -720,6 +716,8 @@ export function mountToaster(store: ToastStore, options?: ToasterOptions): Toast
     }
     const showBar =
       record.duration > 0 &&
+      record.progressValue === undefined &&
+      record.progress !== null &&
       (record.progress === 'bar' ||
         (record.progress !== 'none' &&
           record.progress !== 'ring' &&
@@ -733,7 +731,7 @@ export function mountToaster(store: ToastStore, options?: ToasterOptions): Toast
       );
       node.append(el('div', k('progress', names.progress), { 'aria-hidden': 'true' }, bar));
     }
-    item.stamp = stampOf(record);
+    item.revision = record.revision;
   };
 
   const syncAttrs = (item: Item): void => {
@@ -781,7 +779,7 @@ export function mountToaster(store: ToastStore, options?: ToasterOptions): Toast
       'data-wrap',
       record.description ||
         record.html ||
-        (record.action && record.cancel) ||
+        (record.action && (record.cancel || record.secondary)) ||
         (record.actions && record.actions.length > 1),
     );
     toggle(
@@ -933,17 +931,26 @@ export function mountToaster(store: ToastStore, options?: ToasterOptions): Toast
     }
     const c = cfg();
     const visible = store.getToasts().filter((t) => t.visible);
-    const seen = new Set<string>();
+    const seen = new Set<Item>();
     for (const record of visible) {
       const region = ensureRegion(record);
       if (!region) continue;
-      seen.add(`${region.key}#${String(record.id)}`);
       let item = region.items.get(record.id);
+      let replaced = false;
+      if (!item && c.stack === 'replace') {
+        item = Array.from(region.items.values()).pop();
+        if (item) {
+          region.items.delete(item.record.id);
+          region.items.set(record.id, item);
+          item.revision = -1;
+          replaced = true;
+        }
+      }
       if (!item) {
         item = {
           el: el('li'),
           record,
-          stamp: '',
+          revision: -1,
           hover: false,
           swiping: false,
           height: 0,
@@ -956,24 +963,40 @@ export function mountToaster(store: ToastStore, options?: ToasterOptions): Toast
         resizeObserver?.observe(item.el);
         attachGestures(item);
         const created = item;
-        const cue = resolveToastSound(record.sound, c.sound, record.type);
-        if (cue) {
-          playSound(cue, record.soundVolume ?? c.soundVolume ?? 0.5);
-        }
+        replaced = true;
         raf(() => {
           created.el.dataset.mounted = 'true';
         });
       }
+      const changedType = item.record.type !== record.type;
+      seen.add(item);
       item.record = record;
       syncAttrs(item);
-      if (item.stamp !== stampOf(record)) {
+      if (item.revision !== record.revision) {
+        const morph = c.stack === 'replace' && (item.revision !== -1 || replaced);
+        const before = morph ? item.el.offsetHeight : 0;
+        const focused = item.el.contains(document.activeElement);
         build(item);
+        if (focused && !item.el.contains(document.activeElement))
+          item.el.focus({ preventScroll: true });
+        if (before && !prefersReducedMotion()) {
+          const card = item;
+          void import('./motion.js')
+            .then(({ resizeWithSpring }) => {
+              if (card.el.isConnected && card.record === record) resizeWithSpring(card, before);
+            })
+            .catch(() => undefined);
+        }
         item.height = item.el.offsetHeight || item.height;
+      }
+      if ((replaced || changedType) && !record.dismissed) {
+        const cue = resolveToastSound(record.sound, c.sound, record.type);
+        if (cue) playSound(cue, record.soundVolume ?? c.soundVolume ?? 0.5);
       }
     }
     for (const region of regions.values()) {
       for (const [id, item] of region.items) {
-        if (!seen.has(`${region.key}#${String(id)}`)) {
+        if (!seen.has(item)) {
           resizeObserver?.unobserve(item.el);
           item.el.remove();
           region.items.delete(id);

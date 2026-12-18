@@ -14,6 +14,10 @@ export default function ChangelogPage() {
       </div>
 
       <div className="space-y-12">
+        <section className="border-l-2 border-emerald-500 pl-6">
+          <h2 className="text-2xl font-bold">v0.4.0</h2>
+          <p className="mt-3 text-sm text-[var(--site-muted)]">Single-card notifications with spring resizing, protected promise updates, progress, and returned action patches. The React Native adapter now uses native views and gestures.</p>
+        </section>
         {/* Release v0.3.5 */}
         <section className="relative pl-6 sm:pl-8 border-l-2 border-emerald-500 space-y-4">
           <div className="absolute -left-[9px] top-1.5 w-4 h-4 rounded-full bg-emerald-500 border-4 border-[var(--site-bg)]" />
@@ -23,7 +27,7 @@ export default function ChangelogPage() {
               v0.3.5 — Dynamic Stacking, Frosted Pills &amp; Dialog Polish
             </h2>
             <span className="px-2.5 py-0.5 rounded-full text-xs font-mono font-semibold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
-              Latest Release
+              Previous Release
             </span>
             <span className="text-xs text-[var(--site-muted)] font-mono">November 2026</span>
           </div>

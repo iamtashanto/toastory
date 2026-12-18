@@ -56,8 +56,14 @@ describe('Website Documentation Completeness', () => {
   it('verifies package version consistency across package.json and website', async () => {
     const { default: rootPkg } = await import('../package.json');
     const { default: websitePkg } = await import('../website/package.json');
-    expect(rootPkg.version).toBe('0.3.5');
-    expect(websitePkg.dependencies.toastory).toContain('0.3.5');
+    const { default: websiteLock } = await import('../website/package-lock.json');
+    const { readFileSync } = await import('node:fs');
+    const latest = readFileSync('CHANGELOG.md', 'utf8').match(/^## (\d+\.\d+\.\d+)/m)?.[1];
+    expect(latest).toBe(rootPkg.version);
+    expect(websiteLock.packages['node_modules/toastory'].version).toBe(
+      websitePkg.dependencies.toastory,
+    );
+    expect(websitePkg.dependencies.toastory).toMatch(/^\d+\.\d+\.\d+$/);
   });
 
   it('ensures no static theme css files are dumped in website/public', async () => {

@@ -18,6 +18,22 @@ Complete UI feedback toolkit: toast notifications, confirm / prompt / alert dial
 
 ---
 
+## Single-card notifications
+
+Use replacement mode when notifications describe the same screen activity. The visible card resizes in place, and a superseded promise cannot overwrite it.
+
+```ts
+import { ui } from 'toastory';
+import 'toastory/themes/ios-glass.css';
+
+ui.configure({ stack: 'replace', position: 'top-center' });
+const upload = ui.toast.loading('Uploading photo', { progress: 0.2 });
+ui.toast.update(upload, { progress: 0.7, resetTimer: false });
+ui.toast.update(upload, { type: 'success', title: 'Photo uploaded', progress: null });
+```
+
+The reference audit in `docs/reference-audit.md` records the tested behavior and platform scope.
+
 ## Why
 
 - **One API for every platform.** Write the same feedback calls across vanilla JavaScript, React, Next.js, Vue, Nuxt, Angular, Svelte, Electron, and React Native.

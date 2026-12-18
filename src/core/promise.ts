@@ -28,10 +28,16 @@ export function runPromiseToast<T>(
   const id: ToastId = store.add({
     ...base,
     id: requestedId,
+    dedupe: false,
     ...loadingPatch,
     type: 'loading',
     duration: 0,
   });
+
+  const getOwner = () =>
+    store.getToasts().find((record) => record.id === id && !record.dismissed)?.generation;
+  const owner = getOwner();
+  const ownsToast = () => owner !== undefined && owner === getOwner();
 
   const settle = (type: 'success' | 'error', raw: unknown, payload: unknown): void => {
     const desc =
@@ -53,6 +59,7 @@ export function runPromiseToast<T>(
 
   promise
     .then((value) => {
+      if (!ownsToast()) return;
       if (messages.success === undefined) {
         store.dismiss(id);
       } else {
@@ -64,6 +71,7 @@ export function runPromiseToast<T>(
       }
     })
     .catch((error: unknown) => {
+      if (!ownsToast()) return;
       settle(
         'error',
         messages.error === undefined
@@ -74,13 +82,8 @@ export function runPromiseToast<T>(
         error,
       );
     })
-    .finally(() => {
-      try {
-        void messages.finally?.();
-      } catch (err) {
-        console.error(err);
-      }
-    });
+    .finally(() => messages.finally?.())
+    .catch((error: unknown) => console.error(error));
 
   return {
     id,

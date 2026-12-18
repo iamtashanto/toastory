@@ -60,8 +60,7 @@ export function createToastApi(store: ToastStore): ToastApi {
   const make =
     (type?: ToastOptions['type']): ToastFn =>
     (message, options = {}) => {
-      const input: ToastOptions = { type, ...options };
-      if (options.type !== undefined) input.type = options.type;
+      const input: ToastOptions = { ...options, type: options.type ?? type };
       if (message !== undefined) {
         if (options.title === undefined) input.title = message;
         else if (options.description === undefined) input.description = message;

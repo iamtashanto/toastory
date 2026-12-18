@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.0
+
+- Add optional single-card replacement with spring resizing, trailing labels, numeric progress and action patches.
+- Protect newer notifications from promises that settle after an ID is reused.
+- Render React Native toasts with native views, gestures, images, progress indicators and controls.
+- Correct the website's dependency lock and update its documentation.
+
 ## 0.3.5
 
 ### Patch Changes

@@ -1,5 +1,6 @@
 import React from 'react';
 import Link from 'next/link';
+import { toastoryVersion } from '@/lib/release';
 
 export function Footer() {
   return (
@@ -26,7 +27,7 @@ export function Footer() {
               WCAG 2.2 AA Verified
             </span>
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[var(--site-surface-raised)] border border-[var(--site-border)] text-purple-500">
-              v0.3.5 · MIT License
+              v{toastoryVersion} · MIT License
             </span>
           </div>
           <div className="pt-2">

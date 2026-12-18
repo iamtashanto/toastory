@@ -2,6 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
+import { toastoryVersion } from '@/lib/release';
 import { HeroDemo } from '@/components/HeroDemo';
 import { FrameworkQuickstart } from '@/components/FrameworkQuickstart';
 import { FeatureDemos } from '@/components/FeatureDemos';
@@ -22,7 +23,7 @@ export default function HomePage() {
           {/* Badge row */}
           <div className="inline-flex flex-wrap items-center justify-center gap-2 px-4 py-1.5 rounded-full bg-[var(--site-surface-raised)] border border-[var(--site-border)] text-xs text-[var(--site-muted)] shadow-sm backdrop-blur-md">
             <span className="flex h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-            <span className="font-semibold text-[var(--site-fg)]">toastory v0.3.1</span>
+            <span className="font-semibold text-[var(--site-fg)]">toastory v{toastoryVersion}</span>
             <span className="text-[var(--site-muted)]">•</span>
             <span className="text-purple-500 font-medium">Real Spring Physics &amp; Dynamic Island</span>
             <span className="text-[var(--site-muted)]">•</span>
@@ -48,21 +49,21 @@ export default function HomePage() {
               href="/docs/getting-started/quickstart"
               className="px-6 py-3.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-semibold text-sm transition-all shadow-lg shadow-blue-500/25 hover:shadow-blue-500/40 hover:-translate-y-0.5 active:translate-y-0"
             >
-              Get Started in 2 Minutes →
+              Get Started
             </Link>
 
             <Link
               href="/playground"
               className="px-6 py-3.5 rounded-xl bg-[var(--site-surface-raised)] hover:bg-[var(--site-surface)] border border-[var(--site-border)] text-[var(--site-fg)] font-semibold text-sm transition-all hover:-translate-y-0.5 active:translate-y-0 backdrop-blur-md shadow-sm"
             >
-              Open Live Studio Playground ↵
+              Try Playground
             </Link>
 
             <Link
-              href="/themes"
+              href="/packages"
               className="px-5 py-3.5 rounded-xl bg-[var(--site-surface)] hover:bg-[var(--site-surface-raised)] border border-[var(--site-border)] text-[var(--site-muted)] hover:text-[var(--site-fg)] font-semibold text-sm transition-all"
             >
-              Explore 21 Glass Themes
+              Browse Packages
             </Link>
           </div>
         </div>

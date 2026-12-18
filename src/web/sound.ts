@@ -125,7 +125,7 @@ export function playSound(cueOrType?: SoundCue | ToastType | boolean | string, v
 
   try {
     audioCtx ??= new Ctx();
-    if (audioCtx.state === 'suspended') void audioCtx.resume();
+    if (audioCtx.state === 'suspended') void audioCtx.resume().catch(() => undefined);
     if (audioCtx.state === 'closed') return;
 
     const master = audioCtx.createGain();
@@ -145,9 +145,10 @@ export const chime = playSound;
 /** Helper to resolve which sound to play for a toast record. */
 export function resolveToastSound(
   recordSound: boolean | SoundCue | string | ((type: ToastType) => void) | undefined,
-  globalSound: boolean | SoundCue | undefined,
+  globalSound: typeof recordSound,
   toastType: ToastType,
 ): SoundCue | string | undefined {
+  recordSound ??= globalSound;
   if (recordSound === false) return undefined;
   if (typeof recordSound === 'string') return recordSound;
   if (typeof recordSound === 'function') {
@@ -162,7 +163,7 @@ export function resolveToastSound(
     return CUES[toastType]
       ? (toastType as BuiltInSoundCue)
       : toastType === 'loading'
-        ? 'bubble'
+        ? undefined
         : 'info';
   }
   return typeof globalSound === 'string' ? globalSound : undefined;

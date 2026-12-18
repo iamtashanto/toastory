@@ -4,6 +4,7 @@ import React, { useState, useEffect, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { ui } from 'toastory';
+import { toastoryVersion } from '@/lib/release';
 import { SearchModal } from './SearchModal';
 
 function subscribeToTheme(callback: () => void) {
@@ -75,6 +76,7 @@ export function Header() {
     { label: 'Themes', href: '/themes' },
     { label: 'Playground', href: '/playground' },
     { label: 'Docs', href: '/docs' },
+    { label: 'Packages', href: '/packages' },
     { label: 'Recipes', href: '/docs/recipes/form-submission' },
   ];
 
@@ -99,7 +101,7 @@ export function Header() {
               className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-blue-500/10 text-blue-500 border border-blue-500/20 hover:bg-blue-500/20 transition-colors"
             >
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" aria-hidden="true" />
-              v0.3.5
+              v{toastoryVersion}
             </Link>
           </div>
 
@@ -217,7 +219,7 @@ export function Header() {
               </Link>
             ))}
             <div className="pt-2 border-t border-white/10 flex items-center justify-between text-xs text-gray-400 px-3">
-              <span>Version: v0.3.5 (MIT)</span>
+              <span>Version: v{toastoryVersion} (MIT)</span>
               <a
                 href="https://www.supportkori.com/iamtashanto"
                 target="_blank"

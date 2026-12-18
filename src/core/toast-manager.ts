@@ -3,8 +3,7 @@ import { defaultClock } from './clock';
 import type { ConfigStore } from './config';
 import { createConfigStore } from './config';
 import { normalizeId } from './ids';
-import { createTimer } from './timer';
-import type { PausableTimer } from './timer';
+import { createCountdown } from './timer';
 import { createTypeRegistry } from './types-registry';
 import type { TypeRegistry } from './types-registry';
 import type {
@@ -48,11 +47,11 @@ interface Entry {
   opts: ToastOptions;
   custom: ToastCustomRenderer | undefined;
   record: ToastRecord;
-  timer: PausableTimer;
+  timer: ReturnType<typeof createCountdown>;
   dedupeKey: string | undefined;
-  exitHandle: (() => void) | undefined;
-  reason: CloseReason | undefined;
-  flags: number;
+  exitHandle?: () => void;
+  reason?: CloseReason;
+  opened?: boolean;
 }
 
 /** State container for toasts. Pure logic: no DOM, no framework. */
@@ -83,13 +82,13 @@ export function createToastManager(options: ToastManagerOptions = {}): ToastMana
   const types = options.types ?? createTypeRegistry();
 
   const entries = new Map<ToastId, Entry>();
-  let order: ToastId[] = [];
+  let generation = 0;
   let snapshot: readonly ToastRecord[] = [];
   let history: readonly ToastRecord[] = [];
   const listeners = new Set<Listener>();
 
   const emit = (): void => {
-    snapshot = order.map((id) => entries.get(id)?.record).filter(Boolean) as ToastRecord[];
+    snapshot = Array.from(entries.values(), ({ record }) => record);
     listeners.forEach((listener) => listener());
   };
 
@@ -118,13 +117,22 @@ export function createToastManager(options: ToastManagerOptions = {}): ToastMana
         kind: b.kind,
       }));
     }
+    const sticky =
+      cfg.stack === 'replace' &&
+      (type === 'error' ||
+        merged.action ||
+        merged.cancel ||
+        merged.secondary ||
+        merged.actions?.length);
     const rawDuration =
-      merged.autoHide === false ? 0 : (merged.duration ?? merged.visibilityTime ?? cfg.duration);
-    const duration = Number.isFinite(rawDuration) && rawDuration > 0 ? rawDuration : 0;
+      merged.autoHide === false
+        ? 0
+        : (merged.duration ?? merged.visibilityTime ?? (sticky ? 0 : cfg.duration));
+    const duration = rawDuration > 0 && rawDuration < Infinity ? rawDuration : 0;
     const urgent = merged.important || type === 'error';
     const stamp = now();
 
-    const record: ToastRecord = {
+    return {
       ...merged,
       id,
       type,
@@ -135,6 +143,7 @@ export function createToastManager(options: ToastManagerOptions = {}): ToastMana
       createdAt: previous?.createdAt ?? stamp,
       updatedAt: stamp,
       revision: (previous?.revision ?? -1) + 1,
+      generation: previous?.generation ?? ++generation,
       timerEpoch: previous?.timerEpoch ?? 0,
       count: previous?.count ?? 1,
       visible: previous?.visible ?? false,
@@ -142,31 +151,36 @@ export function createToastManager(options: ToastManagerOptions = {}): ToastMana
       pausedBy: previous?.pausedBy ?? (cfg.startPaused ? [MANUAL_PAUSE] : []),
       remaining: previous?.remaining ?? (duration || Infinity),
       custom,
+      progressValue:
+        typeof merged.progress === 'number'
+          ? merged.progress
+          : merged.progress === null
+            ? undefined
+            : merged.progressValue,
     };
-    return record;
   };
 
-  const remainingOf = (entry: Entry): number => {
-    return entry.record.duration === 0 ? Infinity : entry.timer.remaining();
-  };
+  const remainingOf = ({ record, timer }: Entry): number =>
+    record.duration ? timer.remaining() : Infinity;
 
   const dedupeKeyOf = (o: ToastOptions): string | undefined => {
     if (o.dedupe === false) return;
     if (typeof o.dedupe === 'string') return o.dedupe;
-    const t = o.title ?? o.text1;
-    const d = o.description ?? o.text2;
-    return typeof t === 'string' || typeof d === 'string'
-      ? `${o.type ?? 'default'}|${t ?? ''}|${d ?? ''}`
-      : undefined;
+    const title = o.title ?? o.text1;
+    const description = o.description ?? o.text2;
+    if (typeof title === 'string' || typeof description === 'string') {
+      return `${o.type}|${String(title)}|${String(description)}`;
+    }
   };
+
+  const slot = (record: ToastRecord): string => `${record.position}:${record.container ?? ''}`;
 
   const promote = (): void => {
     const { maxVisible } = config.get();
     const counts = new Map<string, number>();
-    for (const id of order) {
-      const entry = entries.get(id);
-      if (!entry || entry.record.dismissed) continue;
-      const key = `${entry.record.container ?? ''}|${entry.record.position}`;
+    for (const entry of entries.values()) {
+      if (entry.record.dismissed) continue;
+      const key = slot(entry.record);
       const used = counts.get(key) ?? 0;
       const imp = !!entry.record.important;
       if (used < maxVisible || imp) {
@@ -182,22 +196,30 @@ export function createToastManager(options: ToastManagerOptions = {}): ToastMana
     }
   };
 
-  const finalize = (entry: Entry): void => {
+  const remove = (entry: Entry): void => {
     entry.exitHandle?.();
     entry.timer.cancel();
     entries.delete(entry.record.id);
-    order = order.filter((id) => id !== entry.record.id);
     history = [{ ...entry.record, dismissed: true }, ...history].slice(
       0,
       config.get().historyLimit,
     );
+  };
+
+  const notifyClose = (entry: Entry): void => {
+    safeCall(entry.record.onClose, entry.record, entry.reason ?? 'api');
+  };
+
+  const refresh = (): void => {
     promote();
-    flushOpened();
     emit();
-    if (!(entry.flags & 2)) {
-      entry.flags |= 2;
-      safeCall(entry.record.onClose, entry.record, entry.reason ?? 'api');
-    }
+    flushOpened();
+  };
+
+  const finalize = (entry: Entry): void => {
+    remove(entry);
+    refresh();
+    notifyClose(entry);
   };
 
   const dismissEntry = (entry: Entry, reason: CloseReason): void => {
@@ -216,14 +238,10 @@ export function createToastManager(options: ToastManagerOptions = {}): ToastMana
     };
     entry.timer.cancel();
 
-    if (!(entry.flags & 4) && reason !== 'auto') {
-      entry.flags |= 4;
-      safeCall(entry.record.onDismiss, entry.record, reason);
-    }
+    if (reason !== 'auto') safeCall(entry.record.onDismiss, entry.record, reason);
+    if (entries.get(entry.record.id) !== entry) return;
 
-    promote();
-    flushOpened();
-    emit();
+    refresh();
 
     const exit = config.get().exitDuration;
     if (exit <= 0 || !entry.record.visible) {
@@ -240,19 +258,13 @@ export function createToastManager(options: ToastManagerOptions = {}): ToastMana
       opts,
       custom,
       record,
-      timer: undefined as unknown as PausableTimer,
+      timer: undefined as unknown as ReturnType<typeof createCountdown>,
       dedupeKey: dedupeKeyOf(opts),
-      exitHandle: undefined,
-      reason: undefined,
-      flags: 0,
     };
-    entry.timer = createTimer(
+    entry.timer = createCountdown(
       record.duration,
       () => {
-        if (!(entry.flags & 8)) {
-          entry.flags |= 8;
-          safeCall(entry.record.onAutoClose, entry.record);
-        }
+        safeCall(entry.record.onAutoClose, entry.record);
         dismissEntry(entry, 'auto');
       },
       clock,
@@ -275,10 +287,9 @@ export function createToastManager(options: ToastManagerOptions = {}): ToastMana
   };
 
   const flushOpened = (): void => {
-    for (const id of order) {
-      const entry = entries.get(id);
-      if (entry && entry.record.visible && !(entry.flags & 1) && !entry.record.dismissed) {
-        entry.flags |= 1;
+    for (const entry of entries.values()) {
+      if (entry.record.visible && !entry.opened && !entry.record.dismissed) {
+        entry.opened = true;
         safeCall(entry.record.onOpen, entry.record);
       }
     }
@@ -289,16 +300,15 @@ export function createToastManager(options: ToastManagerOptions = {}): ToastMana
     types,
 
     add(input: AddToastInput): ToastId {
+      const cfg = config.get();
       const id = normalizeId(input.id);
       const existing = entries.get(id);
       if (existing && !existing.record.dismissed) {
         const { custom, ...patch } = input;
+        existing.custom = custom ?? existing.custom;
+        existing.record = { ...existing.record, generation: ++generation, custom: existing.custom };
         store.update(id, patch);
-        if (custom) {
-          existing.custom = custom;
-          existing.record = { ...existing.record, custom };
-          emit();
-        }
+        if (!snapshot.includes(existing.record)) emit();
         return id;
       }
       if (existing) finalize(existing);
@@ -306,10 +316,17 @@ export function createToastManager(options: ToastManagerOptions = {}): ToastMana
       const key = dedupeKeyOf(input);
       if (key !== undefined) {
         for (const other of entries.values()) {
-          if (other.dedupeKey === key && !other.record.dismissed) {
+          if (
+            other.dedupeKey === key &&
+            !other.record.dismissed &&
+            (input.dedupe !== undefined || now() - other.record.updatedAt < cfg.dedupeWindow) &&
+            other.record.container === input.container &&
+            other.record.position === (input.position ?? cfg.position)
+          ) {
             other.record = {
               ...other.record,
               count: other.record.count + 1,
+              generation: ++generation,
               revision: other.record.revision + 1,
               updatedAt: now(),
             };
@@ -321,11 +338,17 @@ export function createToastManager(options: ToastManagerOptions = {}): ToastMana
       }
 
       const entry = makeEntry(id, input);
+      const replaced =
+        cfg.stack === 'replace'
+          ? [...entries.values()].filter((other) => slot(other.record) === slot(entry.record))
+          : [];
+      for (const other of replaced) {
+        other.reason ??= 'replaced';
+        remove(other);
+      }
       entries.set(id, entry);
-      order = [...order, id];
-      promote();
-      emit();
-      flushOpened();
+      refresh();
+      replaced.forEach(notifyClose);
       return id;
     },
 
@@ -419,7 +442,7 @@ export function createToastManager(options: ToastManagerOptions = {}): ToastMana
 
     getRemaining(id) {
       const entry = entries.get(id);
-      return entry ? remainingOf(entry) : 0;
+      return entry && !entry.record.dismissed ? remainingOf(entry) : 0;
     },
 
     getToasts: () => snapshot,
@@ -431,7 +454,6 @@ export function createToastManager(options: ToastManagerOptions = {}): ToastMana
         entry.timer.cancel();
       }
       entries.clear();
-      order = [];
       snapshot = [];
       emit();
     },

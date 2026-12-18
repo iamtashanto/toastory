@@ -36,138 +36,137 @@ export interface PausableTimer {
   onTick(callback: (remaining: number, fraction: number) => void): () => void;
 }
 
-/**
- * Creates a pausable countdown timer with reference-counted pause reasons.
- *
- * @param duration Total countdown duration in milliseconds.
- * @param onDone Callback fired when countdown reaches zero.
- * @param clock Injectable clock/scheduler (defaults to defaultClock).
- */
+type Countdown = Omit<PausableTimer, 'onTick'>;
+
+/** Shared countdown state. Store-owned timers skip creating progress listeners. */
+export function createCountdown(
+  duration: number,
+  onDone: () => void,
+  clock: Clock = defaultClock,
+  changed?: () => void,
+): Countdown {
+  let total = duration;
+  let remMs = duration;
+  let startedAt = 0;
+  let cancel: (() => void) | undefined;
+  let started = false;
+  let done = false;
+  const reasons = new Map<string, number>();
+  const canRun = () => Number.isFinite(remMs) && remMs > 0;
+  const active = () => started && !reasons.size;
+  const remaining = () =>
+    done ? 0 : active() ? Math.max(0, remMs - (clock.now() - startedAt)) : remMs;
+
+  const arm = (): void => {
+    cancel?.();
+    if (active() && canRun()) {
+      startedAt = clock.now();
+      cancel = clock.setTimeout(() => {
+        started = false;
+        done = true;
+        remMs = 0;
+        changed?.();
+        onDone();
+      }, remMs);
+    }
+    changed?.();
+  };
+
+  return {
+    start() {
+      if (done || !canRun() || active()) return;
+      started = true;
+      reasons.clear();
+      arm();
+    },
+    pause(reason = 'manual') {
+      if (done) return;
+      if (active()) {
+        remMs = remaining();
+        cancel?.();
+      }
+      reasons.set(reason, (reasons.get(reason) ?? 0) + 1);
+      changed?.();
+    },
+    resume(reason = 'manual') {
+      const count = reasons.get(reason);
+      if (!count) return;
+      if (count === 1) reasons.delete(reason);
+      else reasons.set(reason, count - 1);
+      if (active()) arm();
+    },
+    clearReasons() {
+      if (reasons.size) {
+        reasons.clear();
+        arm();
+      }
+    },
+    add(ms) {
+      if (done || !Number.isFinite(remMs)) return;
+      remMs = Math.max(1, remaining() + ms);
+      total = Math.max(total, remMs);
+      arm();
+    },
+    reset(ms = total) {
+      done = false;
+      remMs = total = ms;
+      arm();
+    },
+    cancel() {
+      cancel?.();
+      started = false;
+      done = true;
+      remMs = 0;
+      changed?.();
+    },
+    remaining,
+    elapsed: () => Math.max(0, total - remaining()),
+    isRunning: () => active() && canRun(),
+    isPaused: () => !!reasons.size,
+    pausedReasons: () => [...reasons.keys()],
+  };
+}
+
+/** Creates a pausable countdown with optional progress ticks. */
 export function createTimer(
   duration: number,
   onDone: () => void,
   clock: Clock = defaultClock,
 ): PausableTimer {
-  let total = duration;
-  let remMs = duration;
-  let startedAt = 0;
-  let cancelT: (() => void) | undefined;
-  let cancelI: (() => void) | undefined;
-  let started = false;
-  let done = false;
-
-  const reasons = new Map<string, number>();
-  const ticks = new Set<(remaining: number, fraction: number) => void>();
-
-  const isLive = (): boolean => Number.isFinite(remMs) && remMs > 0;
-  const active = (): boolean => started && !reasons.size;
-
-  const getRem = (): number =>
-    done ? 0 : active() ? Math.max(0, remMs - (clock.now() - startedAt)) : remMs;
-
-  const notifyTick = (): void => {
-    if (!ticks.size) return;
-    const r = getRem();
-    const f = total > 0 ? Math.max(0, Math.min(1, r / total)) : 0;
-    for (const cb of ticks) {
+  const listeners = new Set<(remaining: number, fraction: number) => void>();
+  let cancel: (() => void) | undefined;
+  const tick = () => {
+    const remaining = timer.remaining();
+    const total = remaining + timer.elapsed();
+    for (const listener of listeners) {
       try {
-        cb(r, f);
-      } catch (err) {
-        console.error(err);
+        listener(remaining, total ? remaining / total : 0);
+      } catch (error) {
+        console.error(error);
       }
     }
   };
-
-  const stop = (): void => {
-    cancelT?.();
-    cancelI?.();
-    cancelT = cancelI = undefined;
+  const sync = () => {
+    tick();
+    if (timer.isRunning() && listeners.size) cancel ??= clock.setInterval(tick, 50);
+    else {
+      cancel?.();
+      cancel = undefined;
+    }
   };
-
-  const arm = (): void => {
-    stop();
-    if (!isLive() || reasons.size || done) return;
-    startedAt = clock.now();
-    cancelT = clock.setTimeout(() => {
-      stop();
-      remMs = 0;
-      done = true;
-      started = false;
-      notifyTick();
-      onDone();
-    }, remMs);
-    if (ticks.size) cancelI = clock.setInterval(notifyTick, 50);
-  };
-
+  const timer = createCountdown(duration, onDone, clock, sync);
   return {
-    start() {
-      if (done || !isLive()) return;
-      started = true;
-      reasons.clear();
-      arm();
-      notifyTick();
-    },
-    pause(reason = 'manual') {
-      if (done) return;
-      reasons.set(reason, (reasons.get(reason) ?? 0) + 1);
-      if (started && reasons.size === 1) {
-        remMs = Math.max(0, remMs - (clock.now() - startedAt));
-        stop();
-        notifyTick();
-      }
-    },
-    resume(reason = 'manual') {
-      const c = !done && reasons.get(reason);
-      if (!c) return;
-      if (c <= 1) reasons.delete(reason);
-      else reasons.set(reason, c - 1);
-      if (active() && isLive()) {
-        arm();
-        notifyTick();
-      }
-    },
-    clearReasons() {
-      reasons.clear();
-      if (started && isLive()) arm();
-    },
-    add(ms: number) {
-      if (done || !Number.isFinite(remMs)) return;
-      const live = active();
-      remMs = Math.max(1, getRem() + ms);
-      total = Math.max(total, remMs);
-      if (live) arm();
-      notifyTick();
-    },
-    reset(ms?: number) {
-      done = false;
-      remMs = total = ms ?? total;
-      if (active()) {
-        if (isLive()) arm();
-        else stop();
-      }
-      notifyTick();
-    },
+    ...timer,
     cancel() {
-      stop();
-      ticks.clear();
-      started = false;
-      done = true;
-      remMs = 0;
+      listeners.clear();
+      timer.cancel();
     },
-    remaining: getRem,
-    elapsed: () => Math.max(0, total - getRem()),
-    isRunning: () => active() && !done && isLive(),
-    isPaused: () => reasons.size > 0,
-    pausedReasons: () => [...reasons.keys()],
-    onTick(cb) {
-      ticks.add(cb);
-      if (active() && !cancelI) cancelI = clock.setInterval(notifyTick, 50);
+    onTick(listener) {
+      listeners.add(listener);
+      sync();
       return () => {
-        ticks.delete(cb);
-        if (!ticks.size && cancelI) {
-          cancelI();
-          cancelI = undefined;
-        }
+        listeners.delete(listener);
+        sync();
       };
     },
   };

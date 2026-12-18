@@ -1,11 +1,15 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { lazy, Suspense, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import type * as NativeTypes from 'react-native';
+import type { StyleProp, TextStyle, ViewStyle } from 'react-native';
 import type {
+  CloseReason,
   GlazeConfig,
   ToastApi,
   ToastOptions,
+  ToastPatch,
   ToastRecord,
   ToastStore,
-  Unsubscribe,
+  ToastPosition,
 } from '../core';
 import { createToastEngine } from '../core';
 
@@ -48,20 +52,20 @@ function createNativeToastApi(): ToastApi {
   const baseToast = engine.toast;
 
   const wrap =
-    (fn: (msg?: unknown, opts?: ToastOptions) => string | number) =>
+    (fn: (msg?: unknown, opts?: ToastOptions) => string | number, kind = 'default') =>
     (msg?: unknown, opts: ToastOptions = {}) => {
-      const type = opts.type ?? 'default';
-      void triggerHaptic(type);
+      const type = opts.type ?? kind;
+      if (opts.haptic !== false && type !== 'loading') void triggerHaptic(type);
       return fn(msg, opts);
     };
 
   const nativeApi = wrap(baseToast) as ToastApi;
-  nativeApi.success = wrap(baseToast.success);
-  nativeApi.error = wrap(baseToast.error);
-  nativeApi.info = wrap(baseToast.info);
-  nativeApi.warning = wrap(baseToast.warning);
-  nativeApi.loading = wrap(baseToast.loading);
-  nativeApi.message = wrap(baseToast.message);
+  nativeApi.success = wrap(baseToast.success, 'success');
+  nativeApi.error = wrap(baseToast.error, 'error');
+  nativeApi.info = wrap(baseToast.info, 'info');
+  nativeApi.warning = wrap(baseToast.warning, 'warning');
+  nativeApi.loading = wrap(baseToast.loading, 'loading');
+  nativeApi.message = wrap(baseToast.message, 'message');
 
   nativeApi.promise = baseToast.promise;
   nativeApi.custom = baseToast.custom;
@@ -229,9 +233,9 @@ export interface NativeToasterProps {
   /** Spring animation preset or configuration. */
   spring?: 'glide' | 'snappy' | { damping: number; stiffness: number; mass: number };
   /** Toast container style. */
-  style?: Record<string, unknown>;
+  style?: StyleProp<ViewStyle>;
   /** Individual toast card style. */
-  toastStyle?: Record<string, unknown>;
+  toastStyle?: StyleProp<ViewStyle>;
 }
 
 export interface GlazeProviderProps {
@@ -243,248 +247,397 @@ export function GlazeProvider({ children }: GlazeProviderProps): React.JSX.Eleme
   return <>{children}</>;
 }
 
-/**
- * React Native Toast Renderer component.
- * Renders glass toasts with optional Expo BlurView and gesture animations.
- */
-export function Toaster(props: NativeToasterProps): React.JSX.Element | null {
-  const [toastsList, setToastsList] = useState<readonly ToastRecord[]>([]);
+type NativePlatform = typeof NativeTypes;
 
-  useEffect(() => {
-    const engine = getNativeEngine();
-    setToastsList(engine.store.getToasts());
-    const unsub: Unsubscribe = engine.store.subscribe(() => {
-      setToastsList(engine.store.getToasts());
-    });
-    return () => unsub();
-  }, []);
+const NativeRenderer = lazy(async () => {
+  const platform = await import('react-native');
+  return {
+    default: (props: NativeToasterProps) => <NativeContent props={props} platform={platform} />,
+  };
+});
 
-  const visibleToasts = useMemo(() => toastsList.filter((t) => t.visible), [toastsList]);
-
-  if (visibleToasts.length === 0) return null;
-
-  const position = props.position ?? 'top-center';
-  const isBottom = position.startsWith('bottom');
-  const isCenter = position === 'center' || position === 'middle';
-  const isLeft = position.endsWith('left');
-  const isRight = position.endsWith('right');
-
-  const topOffset = props.topOffset ?? props.offset ?? 50;
-  const bottomOffset = props.bottomOffset ?? props.offset ?? 50;
-
-  const posStyle: React.CSSProperties = isBottom
-    ? { bottom: bottomOffset }
-    : isCenter
-      ? { top: '50%', transform: 'translateY(-50%)' }
-      : { top: topOffset };
-
-  const alignStyle: React.CSSProperties = isLeft
-    ? { alignItems: 'flex-start' }
-    : isRight
-      ? { alignItems: 'flex-end' }
-      : { alignItems: 'center' };
-
-  const maxVisible = props.visibleToasts ?? 4;
-  const displayed = visibleToasts.slice(0, maxVisible);
-
+/** React Native renderer. Mount once in the application root. */
+export function Toaster(props: NativeToasterProps): React.JSX.Element {
   return (
-    <div
-      style={
-        {
-          position: 'absolute',
-          ...posStyle,
-          ...alignStyle,
-          left: 16,
-          right: 16,
-          zIndex: 99999,
-          display: 'flex',
-          flexDirection: 'column',
-          gap: props.gap ?? 8,
-          ...props.style,
-        } as React.CSSProperties
-      }
-    >
-      {displayed.map((item) => (
-        <div
-          key={String(item.id)}
-          onClick={() => {
-            if (item.onPress) item.onPress(item);
-          }}
-          style={
-            {
-              backgroundColor: 'rgba(28, 28, 30, 0.88)',
-              padding: 14,
-              borderRadius: 16,
-              minWidth: 200,
-              maxWidth: '100%',
-              boxShadow: '0 8px 24px rgba(0, 0, 0, 0.25)',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 4,
-              position: 'relative',
-              cursor: item.onPress ? 'pointer' : undefined,
-              ...props.toastStyle,
-            } as React.CSSProperties
-          }
-        >
-          {item.image ? (
-            <div style={{ borderRadius: 10, overflow: 'hidden', marginBottom: 4 }}>
-              <img
-                src={typeof item.image === 'string' ? item.image : item.image.src}
-                alt=""
-                style={{ width: '100%', maxHeight: 120, objectFit: 'cover' }}
-              />
-            </div>
-          ) : null}
-          {props.closeButton || item.closeButton || item.closeText || item.discardText ? (
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                getNativeEngine().toast.dismiss(item.id);
-              }}
-              aria-label={item.closeButtonLabel ?? 'Close notification'}
-              style={
-                {
-                  position: 'absolute',
-                  top: 8,
-                  right: 10,
-                  background: 'transparent',
-                  border: 'none',
-                  color: 'rgba(255,255,255,0.6)',
-                  cursor: 'pointer',
-                  fontSize: item.closeText || item.discardText ? 12 : 16,
-                  fontWeight: item.closeText || item.discardText ? '600' : 'normal',
-                  padding: '2px 6px',
-                  lineHeight: 1,
-                } as React.CSSProperties
-              }
-            >
-              {item.closeText ?? item.discardText ?? '×'}
-            </button>
-          ) : null}
-          {item.character || item.robotVariant ? (
-            <div
-              style={
-                {
-                  fontSize: 11,
-                  fontWeight: '700',
-                  color: '#a78bfa',
-                  textTransform: 'uppercase',
-                  letterSpacing: '0.05em',
-                  marginBottom: 2,
-                } as React.CSSProperties
-              }
-            >
-              [{item.character ?? item.robotVariant}]
-            </div>
-          ) : null}
-          {item.badge ? (
-            <div
-              style={
-                {
-                  fontSize: 11,
-                  fontWeight: '600',
-                  color: '#38bdf8',
-                  textTransform: 'uppercase',
-                  letterSpacing: '0.04em',
-                } as React.CSSProperties
-              }
-            >
-              {typeof item.badge === 'string'
-                ? item.badge
-                : ((item.badge as { label?: string }).label ?? '')}
-            </div>
-          ) : null}
-          {item.title ? (
-            <div style={{ color: '#fff', fontWeight: '600', fontSize: 15 }}>
-              {String(item.title)}
-            </div>
-          ) : null}
-          {item.description ? (
-            <div style={{ color: '#aaa', fontSize: 13, marginTop: 2 }}>
-              {String(item.description)}
-            </div>
-          ) : null}
-          {item.progressValue !== undefined ? (
-            <div
-              style={
-                {
-                  height: 3,
-                  backgroundColor: 'rgba(255,255,255,0.15)',
-                  borderRadius: 3,
-                  marginTop: 6,
-                  overflow: 'hidden',
-                } as React.CSSProperties
-              }
-            >
-              <div
-                style={
-                  {
-                    height: '100%',
-                    width: `${Math.round(item.progressValue * 100)}%`,
-                    backgroundColor: '#38bdf8',
-                  } as React.CSSProperties
-                }
-              />
-            </div>
-          ) : null}
-          {item.actions && item.actions.length > 0 ? (
-            <div
-              style={
-                {
-                  display: 'flex',
-                  gap: 8,
-                  marginTop: 8,
-                  justifyContent: 'flex-end',
-                } as React.CSSProperties
-              }
-            >
-              {item.actions.map((act, i) => (
-                <button
-                  key={i}
-                  type="button"
-                  onClick={act.onClick ? (e) => act.onClick?.(e.nativeEvent) : undefined}
-                  style={
-                    {
-                      fontSize: 12,
-                      fontWeight: '600',
-                      padding: '4px 10px',
-                      borderRadius: 8,
-                      border: 'none',
-                      backgroundColor: 'rgba(255, 255, 255, 0.12)',
-                      color: '#fff',
-                      cursor: 'pointer',
-                    } as React.CSSProperties
-                  }
-                >
-                  {act.label ?? act.text ?? 'Action'}
-                </button>
-              ))}
-            </div>
-          ) : null}
-        </div>
-      ))}
-    </div>
+    <Suspense fallback={null}>
+      <NativeRenderer {...props} />
+    </Suspense>
   );
 }
 
-/** React Native hook for reactive toast state. */
-export function useNativeToast(): {
-  toast: ToastApi;
-  toasts: readonly ToastRecord[];
-} {
-  const [toastsList, setToastsList] = useState<readonly ToastRecord[]>([]);
+function NativeContent({
+  props,
+  platform,
+}: {
+  props: NativeToasterProps;
+  platform: NativePlatform;
+}) {
+  const { AccessibilityInfo, AppState, Keyboard, View, useColorScheme } = platform;
+  const store = getNativeEngine().store;
+  const records = useSyncExternalStore(store.subscribe, store.getToasts, store.getToasts);
+  const config = useSyncExternalStore(store.config.subscribe, store.config.get, store.config.get);
+  const system = useColorScheme();
+  const dark = config.mode === 'auto' ? system !== 'light' : config.mode === 'dark';
+  const [keyboard, setKeyboard] = useState(0);
+  const [reduceMotion, setReduceMotion] = useState(false);
 
   useEffect(() => {
-    const engine = getNativeEngine();
-    setToastsList(engine.store.getToasts());
-    return engine.store.subscribe(() => {
-      setToastsList(engine.store.getToasts());
+    let live = true;
+    void AccessibilityInfo.isReduceMotionEnabled().then((value) => {
+      if (live) setReduceMotion(value);
     });
-  }, []);
+    const motion = AccessibilityInfo.addEventListener('reduceMotionChanged', setReduceMotion);
+    const shown = Keyboard.addListener('keyboardDidShow', (event) =>
+      setKeyboard(event.endCoordinates.height),
+    );
+    const hidden = Keyboard.addListener('keyboardDidHide', () => setKeyboard(0));
+    const app = AppState.addEventListener('change', (state) => {
+      for (const toast of store.getToasts()) {
+        if (!(toast.pauseOn ?? store.config.get().pauseOn).includes('hidden')) continue;
+        if (state === 'active') store.resume(toast.id, 'hidden');
+        else store.pause(toast.id, 'hidden');
+      }
+    });
+    return () => {
+      live = false;
+      motion.remove();
+      shown.remove();
+      hidden.remove();
+      app.remove();
+    };
+  }, [store]);
 
-  return { toast, toasts: toastsList };
+  const positions = new Map<ToastPosition, ToastRecord[]>();
+  for (const toast of records) {
+    if (!toast.visible) continue;
+    const fallback = props.position ?? config.position;
+    const position =
+      toast.position !== config.position || !props.position
+        ? toast.position
+        : fallback === 'top'
+          ? 'top-center'
+          : fallback === 'bottom'
+            ? 'bottom-center'
+            : fallback;
+    const group = positions.get(position) ?? [];
+    group.push(toast);
+    positions.set(position, group);
+  }
+
+  if (!positions.size) return null;
+  return (
+    <View pointerEvents="box-none" style={nativeStyles.root}>
+      {[...positions.entries()].map(([position, members]) => {
+        const newest =
+          members.filter((item) => !item.dismissed).pop() ?? members[members.length - 1];
+        const bottom = position.startsWith('bottom');
+        const center = position === 'center' || position === 'middle';
+        const displayed = config.newestOnTop ? members.slice().reverse() : members;
+
+        return (
+          <View
+            key={position}
+            pointerEvents="box-none"
+            style={[
+              nativeStyles.region,
+              bottom
+                ? {
+                    bottom:
+                      (newest?.bottomOffset ?? props.bottomOffset ?? props.offset ?? 50) +
+                      (keyboard
+                        ? keyboard + (newest?.keyboardOffset ?? props.keyboardOffset ?? 0)
+                        : 0),
+                  }
+                : center
+                  ? nativeStyles.center
+                  : { top: newest?.topOffset ?? props.topOffset ?? props.offset ?? 50 },
+              {
+                alignItems: position.endsWith('left')
+                  ? 'flex-start'
+                  : position.endsWith('right')
+                    ? 'flex-end'
+                    : 'center',
+                gap: props.gap ?? config.gap,
+              },
+              props.style,
+            ]}
+          >
+            {displayed.slice(0, props.visibleToasts ?? config.maxVisible).map((item) => (
+              <NativeToast
+                key={config.stack === 'replace' ? position : item.id}
+                item={item}
+                dark={item.invert ? !dark : dark}
+                props={props}
+                reduceMotion={reduceMotion}
+                platform={platform}
+              />
+            ))}
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
+function nativeContent(Text: NativePlatform['Text'], value: unknown, style: TextStyle) {
+  return React.isValidElement(value) ? (
+    value
+  ) : typeof value === 'number' || typeof value === 'string' ? (
+    <Text style={style}>{value}</Text>
+  ) : null;
+}
+
+function NativeToast({
+  item,
+  dark,
+  props,
+  reduceMotion,
+  platform,
+}: {
+  item: ToastRecord;
+  dark: boolean;
+  props: NativeToasterProps;
+  reduceMotion: boolean;
+  platform: NativePlatform;
+}) {
+  const { Animated, Image, PanResponder, Pressable, Text, View } = platform;
+  const store = getNativeEngine().store;
+  const offset = useRef(new Animated.Value(0)).current;
+  const opacity = useRef(new Animated.Value(reduceMotion ? 1 : 0)).current;
+  const color = dark ? '#f8fafc' : '#172033';
+  const muted = dark ? '#cbd5e1' : '#475569';
+  const current = store.config.get();
+
+  useEffect(() => {
+    const motion = Animated.timing(opacity, {
+      toValue: item.dismissed ? 0 : 1,
+      duration: reduceMotion ? 0 : nativeTiming.exit.duration,
+      useNativeDriver: true,
+    });
+    motion.start();
+    return () => motion.stop();
+  }, [item.dismissed, opacity, reduceMotion]);
+
+  const gesture = PanResponder.create({
+    onMoveShouldSetPanResponder: (_event, state) =>
+      item.dismissible !== false &&
+      (item.swipe ?? props.swipeToDismiss ?? current.swipe) &&
+      Math.abs(state.dx) > 10 &&
+      Math.abs(state.dx) > Math.abs(state.dy),
+    onPanResponderGrant: () => store.pause(item.id, 'swipe'),
+    onPanResponderMove: (_event, state) => offset.setValue(state.dx),
+    onPanResponderRelease: (_event, state) => {
+      store.resume(item.id, 'swipe');
+      if (Math.abs(state.dx) >= (item.dragThreshold ?? current.dragThreshold))
+        store.dismiss(item.id, 'swipe');
+      const spring =
+        typeof props.spring === 'object' ? props.spring : nativeSpring[props.spring ?? 'glide'];
+      if (reduceMotion) offset.setValue(0);
+      else Animated.spring(offset, { ...spring, toValue: 0, useNativeDriver: true }).start();
+    },
+    onPanResponderTerminate: () => {
+      store.resume(item.id, 'swipe');
+      offset.setValue(0);
+    },
+  });
+
+  function press(action: NonNullable<ToastOptions['action']>, reason: CloseReason) {
+    let prevented = false;
+    const patch = action.onClick?.({
+      preventDefault: () => {
+        prevented = true;
+      },
+      get defaultPrevented() {
+        return prevented;
+      },
+    });
+    if (
+      !store
+        .getToasts()
+        .some((toast) => toast.id === item.id && toast.generation === item.generation)
+    )
+      return;
+    if (patch && Object.getPrototypeOf(patch) === Object.prototype)
+      store.update(item.id, patch as ToastPatch);
+    else if (!prevented) store.dismiss(item.id, reason);
+  }
+
+  const actions = [item.cancel, item.secondary, item.action];
+  const image = typeof item.image === 'string' ? item.image : item.image?.src;
+  const closeText = item.closeText ?? item.discardText;
+  const custom = item.custom?.({
+    id: item.id,
+    dismiss: () => store.dismiss(item.id),
+    update: (patch) => {
+      store.update(item.id, patch);
+    },
+  });
+  const avatar = typeof item.avatar === 'string' ? item.avatar : undefined;
+
+  return (
+    <Animated.View
+      {...gesture.panHandlers}
+      accessibilityLiveRegion={item.ariaLive === 'off' ? 'none' : item.ariaLive}
+      style={[
+        nativeStyles.card,
+        {
+          backgroundColor: dark ? '#20283a' : '#fff',
+          borderColor: dark ? '#39455c' : '#d0d9e6',
+          opacity,
+          transform: [{ translateX: offset }],
+        },
+        props.toastStyle,
+      ]}
+    >
+      {image && <Image resizeMode="cover" source={{ uri: image }} style={nativeStyles.image} />}
+      <View style={nativeStyles.heading}>
+        {avatar &&
+          (/^(https?:|file:)/.test(avatar) ? (
+            <Image source={{ uri: avatar }} style={nativeStyles.avatar} />
+          ) : (
+            <Text style={[nativeStyles.avatarLabel, { color }]}>
+              {avatar.slice(0, 2).toUpperCase()}
+            </Text>
+          ))}
+        {item.icon !== false && nativeContent(Text, item.icon, nativeStyles.title)}
+        {item.character || item.robotVariant ? (
+          <Text style={{ color: muted }}>[{item.character ?? item.robotVariant}]</Text>
+        ) : null}
+        <View style={nativeStyles.content}>
+          {item.onPress || item.closeOnClick ? (
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => {
+                item.onPress?.(item);
+                if (item.closeOnClick) store.dismiss(item.id, 'click');
+              }}
+            >
+              {nativeContent(Text, item.title, { ...nativeStyles.title, color })}
+            </Pressable>
+          ) : (
+            nativeContent(Text, item.title, { ...nativeStyles.title, color })
+          )}
+          {nativeContent(Text, item.description, { ...nativeStyles.body, color: muted })}
+        </View>
+        {item.count > 1 && <Text style={{ color: muted }}>×{item.count}</Text>}
+        {item.meta && <Text style={{ color: muted }}>{item.meta}</Text>}
+        {item.dismissible !== false &&
+          ((item.closeButton ?? props.closeButton ?? current.closeButton) || closeText) && (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={item.closeButtonLabel ?? 'Close notification'}
+              onPress={() => store.dismiss(item.id, 'user')}
+            >
+              <Text style={{ color, padding: 6 }}>{closeText ?? '×'}</Text>
+            </Pressable>
+          )}
+      </View>
+      {nativeContent(Text, custom, { ...nativeStyles.body, color })}
+      {item.badge && (
+        <Text style={{ color: muted }}>
+          {typeof item.badge === 'string' ? item.badge : item.badge.label}
+        </Text>
+      )}
+      {item.progressValue !== undefined && (
+        <View
+          accessibilityRole="progressbar"
+          accessibilityLabel={item.progressLabel ?? 'Progress'}
+          accessibilityValue={{ min: 0, max: 100, now: Math.round(item.progressValue * 100) }}
+          style={nativeStyles.track}
+        >
+          <View
+            style={{
+              backgroundColor: '#4176e3',
+              height: 4,
+              width: `${Math.max(0, Math.min(100, item.progressValue * 100))}%`,
+            }}
+          />
+        </View>
+      )}
+      <View style={nativeStyles.actions}>
+        {item.actions?.length
+          ? item.actions.map((action, index) => (
+              <Pressable
+                key={index}
+                accessibilityRole="button"
+                onPress={() => {
+                  const event = {
+                    defaultPrevented: false,
+                    preventDefault() {
+                      this.defaultPrevented = true;
+                    },
+                  };
+                  action.onClick?.(event);
+                  if (action.autoDismiss !== false && !event.defaultPrevented)
+                    store.dismiss(item.id, 'action');
+                }}
+                style={nativeStyles.button}
+              >
+                <Text style={{ color }}>{action.label ?? action.text}</Text>
+              </Pressable>
+            ))
+          : actions.map(
+              (action, index) =>
+                action && (
+                  <Pressable
+                    key={index}
+                    accessibilityRole="button"
+                    accessibilityLabel={action.ariaLabel}
+                    onPress={() => press(action, index === 0 ? 'cancel' : 'action')}
+                    style={nativeStyles.button}
+                  >
+                    <Text style={{ color }}>{action.label}</Text>
+                  </Pressable>
+                ),
+            )}
+      </View>
+    </Animated.View>
+  );
+}
+
+const nativeStyles = {
+  root: {
+    position: 'absolute',
+    top: 0,
+    bottom: 0,
+    left: 0,
+    right: 0,
+    zIndex: 99999,
+    elevation: 20,
+  },
+  region: { position: 'absolute', left: 16, right: 16 },
+  center: { top: '42%' },
+  card: {
+    padding: 14,
+    borderRadius: 16,
+    minWidth: 220,
+    width: '100%',
+    maxWidth: 420,
+    borderWidth: 1,
+    gap: 5,
+    elevation: 5,
+  },
+  heading: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  content: { flex: 1 },
+  title: { fontSize: 15, fontWeight: '600' },
+  body: { fontSize: 13 },
+  image: { width: '100%', height: 100, borderRadius: 10 },
+  avatar: { width: 32, height: 32, borderRadius: 16 },
+  avatarLabel: { padding: 8, fontWeight: '600' },
+  track: { height: 4, backgroundColor: '#94a3b8', borderRadius: 2, overflow: 'hidden' },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', gap: 8 },
+  button: {
+    borderRadius: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    backgroundColor: 'rgba(115,130,158,0.18)',
+  },
+} as const;
+
+/** React Native hook for reactive toast state. */
+export function useNativeToast(): { toast: ToastApi; toasts: readonly ToastRecord[] } {
+  const store = getNativeEngine().store;
+  return { toast, toasts: useSyncExternalStore(store.subscribe, store.getToasts, store.getToasts) };
 }
 
 export { playSound, chime } from '../web/sound';

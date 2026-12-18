@@ -153,7 +153,7 @@ export type DialogVariant =
 export interface ToastActionItem {
   label?: string;
   text?: string;
-  onClick?: (event: MouseEvent) => void;
+  onClick?(event: Pick<MouseEvent, 'preventDefault' | 'defaultPrevented'>): void;
   kind?: 'primary' | 'secondary' | 'ghost' | 'danger';
   autoDismiss?: boolean;
 }
@@ -190,14 +190,14 @@ export type SwipeDirection = 'left' | 'right' | 'up' | 'down';
 
 /** Why a toast was removed. */
 export type CloseReason =
-  'auto' | 'user' | 'swipe' | 'click' | 'action' | 'cancel' | 'api' | 'overflow';
+  'auto' | 'user' | 'swipe' | 'click' | 'action' | 'cancel' | 'api' | 'overflow' | 'replaced';
 
 /** A clickable action or cancel button rendered inside a toast. */
 export interface ToastAction {
   /** Visible button label. */
   label: string;
-  /** Called when activated. Calling `preventDefault()` prevents automatic dismissal. */
-  onClick?: (event: { preventDefault(): void; defaultPrevented: boolean }) => void;
+  /** Return a patch to update the current toast, or prevent its default dismissal. */
+  onClick?: (event: { preventDefault(): void; defaultPrevented: boolean }) => unknown;
   /** Optional accessible label when the text alone is ambiguous. */
   ariaLabel?: string;
 }
@@ -228,7 +228,7 @@ export interface ToastClassNames {
 }
 
 /** Stacking mode for toasts. */
-export type StackMode = boolean | 'stacked' | 'expanded' | 'list';
+export type StackMode = boolean | 'stacked' | 'expanded' | 'list' | 'replace';
 
 /** Built-in animation presets for toast enter/exit. */
 export type AnimationType =
@@ -331,12 +331,14 @@ export interface ToastOptions {
   badge?: string | { icon?: Renderable; tone?: string; label?: string };
   /** Keyboard shortcut hint chip, e.g. 'Esc'. */
   kbd?: string;
+  /** Short trailing label. */
+  meta?: string | null;
   /** Timestamp: number, Date, formatted string or boolean for 'now'. */
   timestamp?: number | Date | string | boolean;
   /** Locale for timestamp relative time formatting (e.g. 'en', 'es'). */
   timestampLocale?: string;
-  /** Progress indicator type: 'bar' | 'ring' | 'none' or boolean. */
-  progress?: 'bar' | 'ring' | 'none' | boolean;
+  /** Countdown style, a fraction between 0 and 1, or null to clear progress. */
+  progress?: 'bar' | 'ring' | 'none' | boolean | number | null;
   /** Determinate progress value between 0 and 1. */
   progressValue?: number;
   /** Progress label string, e.g. "64%" or "4.2 MB of 6.8 MB". */
@@ -364,7 +366,7 @@ export interface ToastOptions {
   /** Avatar URL, initials object, or node shown before text. */
   avatar?: Renderable | ToastAvatarOption;
   /** Hero image banner or image URL. */
-  image?: string | ToastAvatarOption;
+  image?: string | ToastAvatarOption | null;
   /** Mascot robot/character avatar variant. */
   character?: RobotCharacter | (string & {});
   /** Mascot robot variant alias. */
@@ -385,12 +387,16 @@ export interface ToastOptions {
   keyboardOffset?: number;
   /** Play audio feedback cue, sound url, or custom generator. */
   sound?: boolean | SoundCue | string | ((type: ToastType) => void);
+  /** Disable native haptics for this toast. */
+  haptic?: boolean;
   /** Audio playback volume (0.0 to 1.0). Defaults to 0.5. */
   soundVolume?: number;
   /** Primary action button. */
-  action?: ToastAction;
+  action?: ToastAction | null;
+  /** Quiet secondary action. Passing null removes it. */
+  secondary?: ToastAction | null;
   /** Secondary cancel button. */
-  cancel?: ToastAction;
+  cancel?: ToastAction | null;
   /** Show explicit close button. */
   closeButton?: boolean;
   /** Accessible label for the close button. */
@@ -486,6 +492,8 @@ export interface ToastRecord extends ToastOptions {
   createdAt: number;
   updatedAt: number;
   revision: number;
+  /** Ownership of a toast id. Changes when it is shown again, even with the same id. */
+  generation: number;
   timerEpoch: number;
   count: number;
   visible: boolean;
@@ -532,8 +540,8 @@ export interface GlazeConfig {
   startPaused: boolean;
   newestOnTop: boolean;
   dedupeWindow: number;
-  /** Global audio cue sound toggle or default cue name. */
-  sound?: boolean | SoundCue;
+  /** Global sound setting or a callback receiving the toast type. */
+  sound?: ToastOptions['sound'];
   /** Global sound volume between 0.0 and 1.0. Defaults to 0.5. */
   soundVolume?: number;
   animation?: AnimationType;

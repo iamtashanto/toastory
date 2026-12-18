@@ -9,6 +9,7 @@ export default defineConfig({
     angular: 'src/angular/index.ts',
     svelte: 'src/svelte/index.ts',
     native: 'src/native/index.tsx',
+    motion: 'src/web/motion.ts',
   },
   format: ['esm', 'cjs'],
   dts: true,
@@ -44,6 +45,7 @@ export default defineConfig({
     mangle: {
       toplevel: true,
       module: true,
+      properties: { regex: /^(exitHandle|dedupeKey|opts|measured|opened|stamp|record|reason)$/ },
     },
   },
   sourcemap: true,
@@ -53,6 +55,7 @@ export default defineConfig({
     options.legalComments = 'none';
   },
   external: [
+    './motion.js',
     'react',
     'react-dom',
     'vue',

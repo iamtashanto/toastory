@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   configure,
   GlazeProvider,
@@ -12,6 +12,43 @@ import {
   ui,
   useNativeToast,
 } from '../../src/native';
+
+vi.mock('react-native', async () => {
+  const { createElement } = await import('react');
+  type NativeProps = {
+    children?: React.ReactNode;
+    style?: object | object[];
+    onPress?: () => void;
+    accessibilityLabel?: string;
+  };
+  const flatten = (value: NativeProps['style']) =>
+    Array.isArray(value) ? Object.assign({}, ...value.filter(Boolean)) : value;
+  const view = ({ children, style }: NativeProps) =>
+    createElement('div', { style: flatten(style) }, children);
+  const animation = () => ({ start: () => undefined, stop: () => undefined });
+  const listener = () => ({ remove: () => undefined });
+  return {
+    AccessibilityInfo: { isReduceMotionEnabled: async () => false, addEventListener: listener },
+    AppState: { addEventListener: listener },
+    Keyboard: { addListener: listener },
+    PanResponder: { create: () => ({ panHandlers: {} }) },
+    Animated: {
+      Value: class {
+        setValue() {}
+      },
+      View: view,
+      timing: animation,
+      spring: animation,
+    },
+    StyleSheet: { create: (styles: object) => styles, absoluteFillObject: {} },
+    useColorScheme: () => 'dark',
+    View: view,
+    Text: ({ children }: NativeProps) => createElement('span', {}, children),
+    Image: ({ source }: { source: { uri: string } }) => createElement('img', { src: source.uri }),
+    Pressable: ({ children, onPress, accessibilityLabel }: NativeProps) =>
+      createElement('button', { onClick: onPress, 'aria-label': accessibilityLabel }, children),
+  };
+});
 
 // Enable React act environment for jsdom
 // @ts-expect-error React 18/19 act flag
@@ -150,7 +187,7 @@ describe('toastory/native adapter', () => {
     });
 
     expect(container.textContent).toContain('Centered Mobile Toast');
-    const toastContainer = container.querySelector('div[style*="translateY(-50%)"]');
+    const toastContainer = container.querySelector('div[style*="top: 42%"]');
     expect(toastContainer).not.toBeNull();
 
     await act(async () => {

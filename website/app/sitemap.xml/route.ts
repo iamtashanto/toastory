@@ -6,6 +6,7 @@ export async function GET() {
   const staticRoutes = [
     '',
     '/features',
+    '/packages',
     '/themes',
     '/playground',
     '/docs',
@@ -30,9 +31,6 @@ ${allUrls
       .map(
         (url) => `  <url>
     <loc>${baseUrl}${url}</loc>
-    <lastmod>2026-10-30</lastmod>
-    <changefreq>${url === '' ? 'daily' : 'weekly'}</changefreq>
-    <priority>${url === '' ? '1.0' : url.startsWith('/docs') ? '0.8' : '0.6'}</priority>
   </url>`
       )
       .join('\n')}

@@ -693,3 +693,33 @@ describe('advanced web renderer features', () => {
     expect(clicked).toBe(true);
   });
 });
+
+describe('replace-mode notifications', () => {
+  it('reuses one card for status changes, offers actions, and clears numeric progress', () => {
+    ui.configure({ stack: 'replace' });
+    const first = ui.toast.loading('Uploading', { progress: 0.25 });
+    const node = last();
+    expect(node.querySelector('[role="progressbar"]')?.getAttribute('aria-valuenow')).toBe('25');
+
+    const second = ui.toast.success('Uploaded', {
+      meta: 'just now',
+      secondary: {
+        label: 'Undo',
+        onClick: () => ({ type: 'info', title: 'Restored', secondary: null }),
+      },
+    });
+    expect(second).not.toBe(first);
+    expect(last()).toBe(node);
+    expect(toastEls()).toHaveLength(1);
+    expect(node.textContent).toContain('just now');
+    node.querySelector<HTMLButtonElement>('button')?.click();
+    expect(last()).toBe(node);
+    expect(node.textContent).toContain('Restored');
+    expect(node.textContent).not.toContain('Undo');
+
+    ui.toast.update(second, { progress: 0.8 });
+    expect(node.querySelector('[role="progressbar"]')).not.toBeNull();
+    ui.toast.update(second, { progress: null });
+    expect(node.querySelector('[role="progressbar"]')).toBeNull();
+  });
+});
