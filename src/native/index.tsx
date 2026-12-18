@@ -457,7 +457,7 @@ function NativeToast({
         .some((toast) => toast.id === item.id && toast.generation === item.generation)
     )
       return;
-    if (patch && Object.getPrototypeOf(patch) === Object.prototype)
+    if ((patch as { constructor?: unknown } | undefined)?.constructor === Object)
       store.update(item.id, patch as ToastPatch);
     else if (!prevented) store.dismiss(item.id, reason);
   }

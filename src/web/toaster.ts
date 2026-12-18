@@ -366,7 +366,7 @@ export function mountToaster(store: ToastStore, options?: ToasterOptions): Toast
           .some((current) => current.id === record.id && current.generation === record.generation)
       )
         return;
-      if (patch && Object.getPrototypeOf(patch) === Object.prototype)
+      if ((patch as { constructor?: unknown } | undefined)?.constructor === Object)
         store.update(record.id, patch as ToastPatch);
       else if (!p) close(record.id, reason);
     });

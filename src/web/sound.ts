@@ -166,5 +166,5 @@ export function resolveToastSound(
         ? undefined
         : 'info';
   }
-  return typeof globalSound === 'string' ? globalSound : undefined;
+  return undefined;
 }
