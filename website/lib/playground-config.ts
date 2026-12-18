@@ -1,4 +1,4 @@
-import type { RobotCharacter, ToastPosition } from 'toastory';
+import type { RobotCharacter, ToastPosition } from '../../src/core/types';
 import { THEME_REGISTRY } from './theme-generator';
 
 export const defaultConfig = {

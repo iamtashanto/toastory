@@ -80,7 +80,7 @@ export function Header() {
   return (
     <>
       <header className="sticky top-0 z-50 w-full border-b border-[var(--site-border)] bg-[var(--site-surface)] backdrop-blur-xl backdrop-saturate-150 transition-colors">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-4">
           {/* Logo & Version */}
           <div className="flex items-center gap-3">
             <Link href="/" className="flex items-center gap-2.5 group">
@@ -121,7 +121,7 @@ export function Header() {
           </nav>
 
           {/* Action Tools */}
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-1 sm:gap-2.5">
             {/* Search Trigger Button */}
             <button
               type="button"

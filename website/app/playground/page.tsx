@@ -788,7 +788,7 @@ export default function PlaygroundPage() {
                 <span>1:1 Spring Gesture Swipe</span>
               </label>
 
-              <div className="flex items-center gap-2 text-xs">
+              <div className="col-span-2 flex flex-wrap items-center gap-2 text-xs sm:col-span-1">
                 <span className="text-[var(--site-muted)]">Progress:</span>
                 {(['none', 'bar', 'ring'] as const).map((p) => (
                   <button

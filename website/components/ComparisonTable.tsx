@@ -21,15 +21,6 @@ const COMPARISON_DATA: ComparisonRow[] = [
     sweetAlert2: 'Yes',
   },
   {
-    feature: 'Measured Gzip Size (Core + Toast)',
-    toastory: '5.2 KB',
-    sonner: '~4.5 KB',
-    reactToastify: '~14.0 KB',
-    reactHotToast: '~5.2 KB',
-    notyf: '~3.8 KB',
-    sweetAlert2: '~15.0 KB',
-  },
-  {
     feature: 'Frameworks Supported',
     toastory: 'JS, React, Next, Vue, Nuxt, Angular, Svelte, RN',
     sonner: 'React only',
@@ -156,15 +147,6 @@ const COMPARISON_DATA: ComparisonRow[] = [
     sweetAlert2: false,
   },
   {
-    feature: 'WCAG 2.2 AA Verified (0 axe-core errors)',
-    toastory: 'Yes (96 runs)',
-    sonner: 'not verified',
-    reactToastify: 'not verified',
-    reactHotToast: 'not verified',
-    notyf: 'not verified',
-    sweetAlert2: 'not verified',
-  },
-  {
     feature: 'License',
     toastory: 'MIT',
     sonner: 'MIT',
@@ -236,10 +218,6 @@ export function ComparisonTable() {
         </table>
       </div>
 
-      <div className="mt-4 p-4 rounded-xl bg-[var(--site-surface)] border border-[var(--site-border)] flex flex-col sm:flex-row items-center justify-between text-xs text-[var(--site-muted)] gap-2">
-        <span>Method: Measured with gzipSync over esbuild standalone bundles. Script: `scripts/size.mjs`.</span>
-        <span className="italic">Notice: toastory is not affiliated with any referenced open-source projects.</span>
-      </div>
     </div>
   );
 }

@@ -212,7 +212,7 @@ export function FrameworkQuickstart() {
       <div className="max-w-3xl mx-auto mt-4">
         <div className="p-3 bg-[var(--site-card-bg)] border border-[var(--site-border)] rounded-xl mb-2 flex items-center justify-between text-xs text-[var(--site-muted)] font-mono shadow-sm">
           <span className="text-[var(--site-fg)] font-medium">{current.install}</span>
-          <span className="text-emerald-500 font-semibold text-[11px]">0 dependencies</span>
+          <span className="text-[var(--site-positive-text)] font-semibold text-[11px]">0 dependencies</span>
         </div>
         <CodeSnippet code={current.code} filename={current.filename} />
       </div>

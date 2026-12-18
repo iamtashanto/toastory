@@ -10,7 +10,7 @@ export default function DocsLayout({ children }: { children: React.ReactNode }) 
   const pathname = usePathname();
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 flex flex-col md:flex-row gap-8 items-start text-left">
+    <div className="w-full min-w-0 max-w-7xl mx-auto px-4 sm:px-6 py-8 flex flex-col md:flex-row gap-8 items-start text-left">
       {/* Mobile nav toggle */}
       <div className="md:hidden w-full flex items-center justify-between p-3 rounded-xl bg-white/5 border border-white/10 mb-4">
         <span className="text-xs font-semibold uppercase tracking-wider text-gray-400">
@@ -63,7 +63,7 @@ export default function DocsLayout({ children }: { children: React.ReactNode }) 
       </aside>
 
       {/* Main Documentation Content Area */}
-      <div className="flex-1 w-full min-w-0 max-w-4xl">
+      <div className="w-full min-w-0 flex-1 max-w-4xl">
         {children}
       </div>
     </div>

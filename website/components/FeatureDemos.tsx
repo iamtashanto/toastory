@@ -225,7 +225,7 @@ export function FeatureDemos() {
             <button
               type="button"
               onClick={demoPromise}
-              className="w-full py-2.5 px-4 rounded-xl bg-blue-500/10 border border-blue-500/30 hover:bg-blue-500/20 text-blue-700 text-[var(--site-link)] font-medium text-xs transition-colors shadow-sm"
+              className="w-full py-2.5 px-4 rounded-xl bg-blue-500/10 border border-blue-500/30 hover:bg-blue-500/20 text-[var(--site-link)] font-medium text-xs transition-colors shadow-sm"
             >
               Trigger Promise Toast ↵
             </button>
@@ -285,7 +285,7 @@ export function FeatureDemos() {
                     position: 'top-center',
                   });
                 }}
-                className="py-2.5 px-3 rounded-xl bg-purple-500/10 border border-purple-500/30 hover:bg-purple-500/20 text-purple-700 text-[var(--site-purple-text)] font-medium text-xs transition-colors"
+                className="py-2.5 px-3 rounded-xl bg-purple-500/10 border border-purple-500/30 hover:bg-purple-500/20 text-[var(--site-purple-text)] font-medium text-xs transition-colors"
               >
                 Dynamic Island ↵
               </button>
@@ -360,7 +360,7 @@ export function FeatureDemos() {
                     timestamp: new Date(),
                   });
                 }}
-                className="py-2.5 px-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 hover:bg-emerald-500/20 text-emerald-700 text-[var(--site-positive-text)] font-medium text-xs transition-colors"
+                className="py-2.5 px-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 hover:bg-emerald-500/20 text-[var(--site-positive-text)] font-medium text-xs transition-colors"
               >
                 Custom Discard ↵
               </button>
@@ -407,7 +407,7 @@ export function FeatureDemos() {
             <button
               type="button"
               onClick={demoConfirmDanger}
-              className="w-full py-2.5 px-4 rounded-xl bg-rose-500/10 border border-rose-500/30 hover:bg-rose-500/20 text-rose-700 text-[var(--site-negative-text)] font-medium text-xs transition-colors"
+              className="w-full py-2.5 px-4 rounded-xl bg-rose-500/10 border border-rose-500/30 hover:bg-rose-500/20 text-[var(--site-negative-text)] font-medium text-xs transition-colors"
             >
               Confirm Destructive Action ↵
             </button>
@@ -423,7 +423,7 @@ export function FeatureDemos() {
             <button
               type="button"
               onClick={demoTypeToConfirm}
-              className="w-full py-2.5 px-4 rounded-xl bg-amber-500/10 border border-amber-500/30 hover:bg-amber-500/20 text-amber-800 text-[var(--site-warning-text)] font-medium text-xs transition-colors"
+              className="w-full py-2.5 px-4 rounded-xl bg-amber-500/10 border border-amber-500/30 hover:bg-amber-500/20 text-[var(--site-warning-text)] font-medium text-xs transition-colors"
             >
               Type-to-Confirm Modal ↵
             </button>
@@ -439,7 +439,7 @@ export function FeatureDemos() {
             <button
               type="button"
               onClick={demoOtpDialog}
-              className="w-full py-2.5 px-4 rounded-xl bg-purple-500/10 border border-purple-500/30 hover:bg-purple-500/20 text-purple-700 text-[var(--site-purple-text)] font-medium text-xs transition-colors"
+              className="w-full py-2.5 px-4 rounded-xl bg-purple-500/10 border border-purple-500/30 hover:bg-purple-500/20 text-[var(--site-purple-text)] font-medium text-xs transition-colors"
             >
               Launch OTP Dialog ↵
             </button>
@@ -600,9 +600,6 @@ export function FeatureDemos() {
       <section className="grid grid-cols-1 md:grid-cols-2 gap-8">
         <div className="p-6 rounded-2xl border border-[var(--site-border)] bg-[var(--site-card-bg)] space-y-4 shadow-sm">
           <div className="flex items-center gap-2">
-            <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-emerald-500/20 text-[var(--site-positive-text)] border border-emerald-500/30">
-              WCAG 2.2 AA
-            </span>
             <h4 className="text-lg font-bold text-[var(--site-fg)]">Accessibility & Live Regions</h4>
           </div>
           <p className="text-sm text-[var(--site-muted)] leading-relaxed">
@@ -699,46 +696,21 @@ export function FeatureDemos() {
         </div>
 
         <div className="p-6 rounded-2xl border border-[var(--site-border)] bg-[var(--site-card-bg)] space-y-4 shadow-sm">
-          <div className="flex items-center gap-2">
-            <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-blue-500/20 text-[var(--site-link)] border border-blue-500/30">
-              Verifiable Benchmarks
-            </span>
-            <h4 className="text-lg font-bold text-[var(--site-fg)]">Ultra-lightweight Size Budget</h4>
-          </div>
-          <div className="space-y-3 pt-1">
-            <div>
-              <div className="flex justify-between text-xs mb-1">
-                <span className="text-[var(--site-fg)] font-medium">Core + Toast + 1 Theme</span>
-                <span className="font-mono text-[var(--site-positive-text)] font-semibold">5.20 KB (budget &lt; 6.00 KB)</span>
-              </div>
-              <div className="w-full h-2 rounded-full bg-slate-200 dark:bg-white/10 overflow-hidden">
-                <div className="h-full bg-emerald-500 rounded-full" style={{ width: '86%' }} />
-              </div>
+          <h4 className="text-lg font-bold text-[var(--site-fg)]">JavaScript bundle budgets</h4>
+          <dl className="space-y-3 text-sm">
+            <div className="flex justify-between gap-4">
+              <dt>Core toast bundle with one theme</dt>
+              <dd className="whitespace-nowrap font-mono text-[var(--site-positive-text)]">&lt; 6 KB gzip</dd>
             </div>
-
-            <div>
-              <div className="flex justify-between text-xs mb-1">
-                <span className="text-[var(--site-fg)] font-medium">Full Web Bundle (All Dialogs)</span>
-                <span className="font-mono text-[var(--site-link)] font-semibold">14.10 KB (budget &lt; 22.00 KB)</span>
-              </div>
-              <div className="w-full h-2 rounded-full bg-slate-200 dark:bg-white/10 overflow-hidden">
-                <div className="h-full bg-blue-500 rounded-full" style={{ width: '64%' }} />
-              </div>
+            <div className="flex justify-between gap-4">
+              <dt>Full web bundle with dialogs</dt>
+              <dd className="whitespace-nowrap font-mono text-[var(--site-link)]">&lt; 22 KB gzip</dd>
             </div>
-
-            <div>
-              <div className="flex justify-between text-xs mb-1">
-                <span className="text-[var(--site-fg)] font-medium">Runtime Dependencies</span>
-                <span className="font-mono text-[var(--site-purple-text)] font-semibold">0 Bytes (Zero Dependencies)</span>
-              </div>
-              <div className="w-full h-2 rounded-full bg-slate-200 dark:bg-white/10 overflow-hidden">
-                <div className="h-full bg-purple-500 rounded-full" style={{ width: '0%' }} />
-              </div>
-            </div>
-          </div>
-          <div className="text-[11px] text-[var(--site-muted)] pt-2 border-t border-[var(--site-border-subtle)]">
-            Measured via `esbuild --bundle --minify` with `gzipSync`. Verified 2026.
-          </div>
+          </dl>
+          <p className="text-sm text-[var(--site-muted)]">
+            CI bundles, minifies and compresses the package to check these budgets. See the
+            {' '}<a className="text-[var(--site-link)] underline" href="/docs/meta/benchmarks">benchmark methodology</a>.
+          </p>
         </div>
       </section>
     </div>

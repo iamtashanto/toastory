@@ -1,4 +1,4 @@
-import type { DialogOptions, SheetAction } from 'toastory';
+import type { DialogOptions, SheetAction } from '../../src/core/types';
 import type { PlaygroundConfig } from './playground-config';
 
 type Framework = 'react' | 'nextjs' | 'js' | 'vue' | 'nuxt' | 'angular' | 'svelte' | 'electron' | 'native';
